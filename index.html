@@ -924,9 +924,14 @@ function tField(x, k){
   var m = x.match(new RegExp("\\|\\s*" + k + "\\s*=\\s*((?:\\{\\{[^}]*\\}\\}|<ref[^>]*\\/>|<ref[^>]*>[^<]*<\\/ref>|[^|\\n{])*)"));
   return m ? m[1].trim() : "";
 }
+function isbn13(t10){ var b = "978" + t10.slice(0, 9), sum = 0; for (var i=0;i<12;i++) sum += (+b[i]) * (i % 2 ? 3 : 1); return b + ((10 - sum % 10) % 10); }
 function cleanIsbn(s){
-  var m = String(s || "").replace(/<ref[\s\S]*$/, "").match(/97[89][\d\- ]{10,17}/); if (!m) return "";
-  var d = m[0].replace(/\D/g, ""); return d.length >= 13 ? d.slice(0, 13) : "";
+  s = String(s || "").replace(/<ref[\s\S]*$/, "");
+  var m = s.match(/97[89][\d\- ]{10,17}/);
+  if (m){ var d = m[0].replace(/\D/g, ""); if (d.length >= 13) return d.slice(0, 13); }
+  m = s.match(/\d[\d\- ]{8,12}[\dXx]/);                  // ancien ISBN à 10 chiffres (ex. 2-7234-3431-1)
+  if (m){ var t = m[0].replace(/[^\dXx]/g, ""); if (t.length === 10) return isbn13(t); }
+  return "";
 }
 function isFrIsbn(i){ return /^(9782|97910)/.test(i); }
 function parseTomes(wikitext, vols){
@@ -1318,7 +1323,7 @@ function renderSeries(){
     if (x.n <= dc) return;
     h += '<button class="tome ghost soon" disabled title="Tome ' + x.n + ' — à paraître"><strong>' + x.n + '</strong>' + (String(x.d).length === 10 ? dText(x.d, { day:"numeric", month:"short" }) : dText(x.d)) + '</button>';
   });
-  if (!online) h += '<button class="tome add edit-only" data-act="add-slot" title="Ajouter une case de tome (manquant)">+</button>';
+  h += '<button class="tome add edit-only" data-act="add-slot" title="Ajouter le tome suivant (si l\'appli n\'est pas encore au courant de sa sortie)">+</button>';
   h += '</div>';
 
   if (selTome != null && canEdit()){
