@@ -458,6 +458,8 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "1045284002180",
   appId: "1:1045284002180:web:21dbd47e8d9764ea5325d1"
 };
+/* Clé Google Livres (facultative) : 3e source pour les tomes, après Wikipédia et la BnF */
+window.GOOGLE_BOOKS_KEY = "AIzaSyCpPeecUm6u1ZHSkr80XUlyCW1YocpEuI4";
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -766,9 +768,11 @@ function isbn10(i13){
 }
 // ePagine (images des librairies françaises) en priorité, Amazon en secours pour les ISBN 978
 function coverUrls(it, n){
-  var v = volOf(it, n), isbn = v && String(v.i || "").replace(/\D/g, ""); if (!isbn || isbn.length !== 13) return [];
+  var v = volOf(it, n); if (!v) return [];
+  var isbn = String(v.i || "").replace(/\D/g, ""); if (isbn.length !== 13) return v.c ? [v.c] : [];
   var list = ["https://images.epagine.fr/" + isbn.slice(-3) + "/" + isbn + "_1_m.jpg"], i10 = isbn10(isbn);
   if (i10) list.push("https://images-na.ssl-images-amazon.com/images/P/" + i10 + ".01.LZZZZZZZ.jpg");
+  if (v.c) list.push(v.c);
   return list;
 }
 function coverUrl(it, n){ return coverUrls(it, n)[0] || ""; }
@@ -995,6 +999,51 @@ function wikiLook(q){
     });
   });
 }
+/* ---------- Google Livres (si une clé est configurée) ---------- */
+function stripHtml(t){ var d = document.createElement("div"); d.innerHTML = String(t || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n"); return (d.textContent || "").trim(); }
+function gbooksLook(q){
+  var key = window.GOOGLE_BOOKS_KEY; if (!key) return Promise.resolve(null);
+  var base = "https://www.googleapis.com/books/v1/volumes?printType=books&langRestrict=fr&maxResults=40&key=" + encodeURIComponent(key) +
+             "&q=" + encodeURIComponent(String(q).replace(/["&]/g, " ").replace(/\s+/g, " ").trim());
+  return Promise.all([getJSON(base), getJSON(base + "&orderBy=newest")]).then(function(rs){
+    var vols = {}, desc = {}, target = normTitle(q);
+    rs.forEach(function(r){ (r.items || []).forEach(function(x){
+      var v = x.volumeInfo || {}, full = ((v.title || "") + (v.subtitle ? " " + v.subtitle : "")).trim();
+      if (v.language && v.language !== "fr") return;
+      if (/coffret|pack|collector|int[ée]grale|artbook|fanbook|guide|roman|novel|anime ?comics|calendrier|coloriage|perfect edition|chapitre|omnibus|[ée]dition (deluxe|couleur|double)/i.test(full)) return;
+      var m = full.match(/^(.*?)[\s\-–,.:(]*(?:tome|t\.?|vol(?:ume)?\.?|n°|#)\s*0*(\d{1,3})\b/i) || full.match(/^(.*?)[\s\-–,.:]+0*(\d{1,3})\)?$/);
+      if (!m || normTitle(m[1].replace(/[\s\-–]*[ée]dition originale[\s\-–]*/i, " ")) !== target) return;
+      var n = +m[2]; if (!n) return;
+      var isbn = ((v.industryIdentifiers || []).find(function(i){ return i.type === "ISBN_13"; }) || {}).identifier || "";
+      if (isbn && !isFrIsbn(isbn)) return;
+      var d = String(v.publishedDate || ""); if (!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(d)) d = "";
+      var ebook = !!(x.saleInfo && x.saleInfo.isEbook) && !(x.accessInfo && x.accessInfo.pdf && x.accessInfo.pdf.isAvailable === false && x.saleInfo.saleability === "NOT_FOR_SALE");
+      var img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail) || "";
+      var rec = { d:d, i:isbn, c: img ? img.replace(/^http:/, "https:") : "", e: ebook ? 1 : 0 };
+      var prev = vols[n];
+      // on préfère l'édition papier à l'ebook ; sinon on complète ce qui manque
+      if (!prev || (prev.e && !rec.e)) vols[n] = rec;
+      else { if (!prev.i && rec.i) prev.i = rec.i; if (!prev.d && rec.d) prev.d = rec.d; if (!prev.c && rec.c) prev.c = rec.c; }
+      if (v.description && !desc[n]) desc[n] = stripHtml(v.description);
+    }); });
+    return { vols:vols, desc:desc };
+  });
+}
+function mergeGoogle(info, g){
+  if (!g) return info;
+  var added = 0;
+  Object.keys(g.vols).forEach(function(k){
+    var gv = g.vols[k], cur = info.vols[k];
+    if (!cur){ info.vols[k] = { d:gv.d, i:gv.i }; if (gv.c) info.vols[k].c = gv.c; if (gv.d.length === 4) info.vols[k].b = 1; added++; }
+    else { if (!cur.i && gv.i) cur.i = gv.i; if (!cur.d && gv.d) cur.d = gv.d; if (!cur.c && gv.c) cur.c = gv.c; }
+  });
+  if (added) info.google = added;
+  if (!info.synopsis){
+    var d1 = g.desc[1] || g.desc[Object.keys(g.desc).sort(byNum)[0]];
+    if (d1) info.synopsis = synopsisFrom(d1);
+  }
+  return info;
+}
 function lookupSeries(it){
   var q = it.bnfTitle || it.titre;
   return wikiLook(q).catch(function(e){ console.warn("Wikipédia", e); return null; }).then(function(w){
@@ -1004,6 +1053,8 @@ function lookupSeries(it){
       list.forEach(function(x){ vols[x.n] = x.date ? { d:x.date, i:x.isbn || "" } : { d: x.year ? String(x.year) : "", i:x.isbn || "", b:1 }; });
       return { source:"bnf", page: w ? w.page : "", synopsis: w ? w.synopsis : "", vols:vols, ed: list[0] ? list[0].ed : "" };
     });
+  }).then(function(info){
+    return gbooksLook(q).then(function(g){ return mergeGoogle(info, g); }, function(e){ console.warn("Google Livres", e); return info; });
   }).then(function(info){
     var cur = ownFind(it.id); if (!cur) return;
     info.found = Object.keys(info.vols).length > 0; info.checkedAt = nowISO();
@@ -1296,7 +1347,7 @@ function renderSeries(){
     (!it.tomesTotal && dc && !online ? '<button class="btn btn-sm btn-ghost" data-act="complete-here">C\'est tout, marquer complète</button>' : '') +
   '</div>' +
   (info ? '<p class="srcline">Source : ' + (info.page ? '<a href="https://fr.wikipedia.org/wiki/' + encodeURIComponent(info.page.replace(/ /g, "_")) + '" target="_blank" rel="noopener">Wikipédia</a>' : "") +
-          (info.source === "bnf" ? (info.page ? " + " : "") + "catalogue BnF" : "") + ' · couvertures ePagine</p>' : '') +
+          (info.source === "bnf" ? (info.page ? " + " : "") + "catalogue BnF" : "") + (info.google ? " + Google Livres" : "") + ' · couvertures ePagine</p>' : '') +
   '</div>';
 
   if (info && info.synopsis){
