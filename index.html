@@ -185,7 +185,7 @@ dialog::backdrop{ background:rgba(20,15,10,.45); backdrop-filter:blur(3px); }
 .tomegrid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(58px, 1fr)); gap:8px; }
 .tome{ position:relative; aspect-ratio:2/3; border-radius:8px; border:2px solid transparent; padding:0; overflow:hidden; background:var(--surface-2); display:grid; place-items:center; font-weight:800; font-size:17px; color:var(--muted); transition:transform .12s; }
 .tome img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; }
-.tome.img img{ opacity:.4; filter:grayscale(1) brightness(1.05); }
+.tome.img img{ opacity:.45; }
 .tome.img.owned img{ filter:none; opacity:1; }
 .tome.owned{ background:var(--c); color:#fff; }
 .tome.img.owned{ background:var(--surface-2); }
@@ -699,9 +699,9 @@ function parseRange(str){
   return Array.from(out).sort(byNum);
 }
 function isComplete(it){
-  var total = Number(it.tomesTotal) || 0; if (!total) return false;
-  var o = ownedMain(it);
-  for (var i=1;i<=total;i++) if (o.indexOf(i) === -1) return false;
+  if (!(Number(it.tomesTotal) || 0)) return false;           // série pas finie (ou total inconnu)
+  var o = ownedMain(it), max = Math.max(Number(it.tomesTotal) || 0, latestReleased(it));
+  for (var i=1;i<=max;i++) if (o.indexOf(i) === -1) return false;
   return true;
 }
 function statutOf(it){ return isComplete(it) ? "complete" : "encours"; }
@@ -1119,10 +1119,9 @@ function tagsHtml(it, full){
   return t.join("");
 }
 function countText(it){
-  var poss = ownedMain(it).length, total = Number(it.tomesTotal) || 0, lat = latestReleased(it);
-  if (total) return poss + " / " + total;
-  if (lat) return poss + " / " + lat + " parus";
-  return poss + " tome" + (poss > 1 ? "s" : "");
+  var poss = ownedMain(it).length, total = Number(it.tomesTotal) || 0, lat = latestReleased(it), den = Math.max(total, lat);
+  if (!den) return poss + " tome" + (poss > 1 ? "s" : "");
+  return poss + " / " + den + (lat >= total ? " parus" : "");
 }
 function pctOf(it){ var poss = ownedMain(it).length, den = displayCount(it); return den ? Math.min(100, Math.round(poss / den * 100)) : 0; }
 function cardHtml(it){
@@ -1309,7 +1308,6 @@ function renderSeries(){
   '</div></div>';
 
   h += '<div class="section" style="--c:' + esc(c) + '"><h3>Tomes <span class="edit-only" style="text-transform:none;letter-spacing:0;font-weight:600">Touchez un tome pour le sélectionner</span></h3><div class="tomegrid">';
-  if (!it.hasZero) h += '<button class="tome add edit-only" data-act="add-zero" title="Ajouter un tome 0 (hors-série)" style="font-size:13px">0+</button>';
   for (var n = it.hasZero ? 0 : 1; n <= dc; n++){
     var isO = owned.has(n), isSel = selTome === n, isM = it.readMark === n, u = coverUrls(it, n), v = volOf(it, n);
     h += '<button class="tome' + (isO ? " owned" : "") + (isSel ? " sel" : "") + '" data-tome="' + n + '" title="Tome ' + n + (isO ? " — possédé" : " — manquant") + (v && v.d ? " — " + dText(v.d) : "") + '">' +
@@ -1328,10 +1326,12 @@ function renderSeries(){
     h += '<div class="seltools"><span class="lbl">Tome ' + selTome + (sv && sv.d ? ' <small style="font-weight:600;color:var(--muted)">· ' + (isReleased(sv) ? "paru le " : "sortie le ") + dText(sv.d) + '</small>' : '') + '</span>' +
       '<button class="btn btn-sm ' + (sO ? "" : "btn-primary") + '" data-act="toggle-owned">' + (sO ? "✕ Je ne l'ai pas" : "✔ Je l'ai") + '</button>' +
       '<button class="btn btn-sm" data-act="bookmark">🔖 Repère ici</button>' +
-      (!online ? '<button class="btn btn-sm btn-danger" data-act="delete-slot" title="Supprime la case : les tomes suivants sont renumérotés">🗑 Supprimer la case</button>' : '') +
+      (selTome === 0 ? '<button class="btn btn-sm btn-danger" data-act="delete-slot">🗑 Retirer le tome 0</button>'
+        : !online ? '<button class="btn btn-sm btn-danger" data-act="delete-slot" title="Supprime la case : les tomes suivants sont renumérotés">🗑 Supprimer la case</button>' : '') +
     '</div>';
   }
   h += '<div class="bulk edit-only"><button class="btn btn-sm" data-act="all-owned">Tout possédé</button>' +
+    (!it.hasZero ? '<button class="btn btn-sm btn-ghost" data-act="add-zero" title="Pour les séries qui ont un tome 0 / hors-série">+ Tome 0</button>' : '') +
     (confirmClear ? '<button class="btn btn-sm btn-danger-solid" data-act="all-missing-ok">Confirmer : tout manquant ?</button><button class="btn btn-sm btn-ghost" data-act="all-missing-no">Annuler</button>'
                   : '<button class="btn btn-sm" data-act="all-missing">Tout manquant</button>') +
     '<label class="total">Total (série finie) <input type="number" min="0" placeholder="?" value="' + (it.tomesTotal || "") + '" data-act="total"></label></div></div>';
@@ -1607,7 +1607,7 @@ $("importFile").addEventListener("change", function(e){
         });
       }
       persist(); renderAll();
-      toast(added || wAdded ? (added + " série(s)" + (wAdded ? " et " + wAdded + " souhait(s)" : "") + " importée(s) ✓") : "Aucune nouvelle série dans ce fichier.");
+      toast(added || wAdded ? (added + " série(s)" + (wAdded ? " et " + wAdded + " souhait(s)" : "") + " importée(s) ou complétée(s) ✓ — recherche des infos…") : "Aucune série dans ce fichier.");
       if (added){ $("dlgSettings").close(); setTimeout(function(){ checkAll(false); }, 800); }
     }catch(err){ toast("Impossible de lire ce fichier."); }
     e.target.value = "";
@@ -1615,23 +1615,37 @@ $("importFile").addEventListener("change", function(e){
   reader.readAsArrayBuffer(file);
 });
 function importRows(rows){
-  var existing = new Set(items.map(function(x){ return normTitle(x.titre); })), count = 0;
+  var count = 0;
   rows.forEach(function(r){
     var k = {}; Object.keys(r).forEach(function(key){ k[key.trim().toLowerCase()] = r[key]; });
     var titre = String(k["titre"] || k["title"] || k["nom"] || k["série"] || "").trim();
-    if (!titre || existing.has(normTitle(titre))) return;
-    existing.add(normTitle(titre));
+    if (!titre) return;
     var poss = k["tomes possédés (liste)"] !== undefined && k["tomes possédés (liste)"] !== "" ? k["tomes possédés (liste)"]
              : (k["tomes possédés"] || k["possédés"] || k["tomes possédés (nb)"] || "");
     var owned = parseRange(poss);
     var zero = String(k["tome 0 (bonus)"] || "").trim().toLowerCase();
-    if (zero && zero.indexOf("non") === -1) owned.unshift(0);
+    var zeroOwned = !!zero && zero.indexOf("non") === -1;      // tome 0 seulement s'il est possédé
+    if (zeroOwned) owned.unshift(0);
     var total = parseInt(k["tomes total"] || k["total"] || "", 10);
     var rm = parseInt(k["repère de lecture"] || "", 10);
+    var notes = String(k["notes"] || "").trim(), auteur = String(k["auteur"] || "").trim();
+    var ex = items.find(function(x){ return normTitle(x.titre) === normTitle(titre); });
+    if (ex){
+      // série déjà là : on ajoute les tomes du fichier à ceux déjà cochés
+      var set = new Set(ownedOf(ex)); owned.forEach(function(n){ set.add(n); });
+      ex.owned = Array.from(set).sort(byNum);
+      if (zeroOwned) ex.hasZero = true;
+      if (!ex.readMark && !isNaN(rm)) ex.readMark = rm;
+      if (!ex.auteur && auteur) ex.auteur = auteur;
+      if (!ex.notes && notes) ex.notes = notes;
+      if (!ex.tomesTotal && !isNaN(total)) ex.tomesTotal = total;
+      ex.statut = statutOf(ex); ex.updatedAt = nowISO();
+      count++; return;
+    }
     items.push(normalizeItem({
-      id:uid(), titre:titre, auteur:String(k["auteur"] || "").trim(), owned:owned, tomesTotal: isNaN(total) ? null : total,
+      id:uid(), titre:titre, auteur:auteur, owned:owned, tomesTotal: isNaN(total) ? null : total,
       bnfTitle:String(k["titre recherche sorties"] || "").trim(),
-      readMark: isNaN(rm) ? null : rm, hasZero: !!zero, notes:String(k["notes"] || "").trim(), createdAt:nowISO(), updatedAt:nowISO()
+      readMark: isNaN(rm) ? null : rm, hasZero: zeroOwned, notes:notes, createdAt:nowISO(), updatedAt:nowISO()
     }));
     count++;
   });
