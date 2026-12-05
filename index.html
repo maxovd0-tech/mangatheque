@@ -188,6 +188,7 @@ dialog::backdrop{ background:rgba(20,15,10,.45); backdrop-filter:blur(3px); }
 .tome.img img{ opacity:.4; filter:grayscale(1) brightness(1.05); }
 .tome.img.owned img{ filter:none; opacity:1; }
 .tome.owned{ background:var(--c); color:#fff; }
+.tome.img.owned{ background:var(--surface-2); }
 .tome .n{ display:none; position:absolute; left:4px; bottom:4px; font-size:11px; background:rgba(0,0,0,.62); color:#fff; border-radius:6px; padding:1px 5px; }
 .tome.img .n{ display:block; }
 .tome.img .big{ display:none; }
@@ -207,6 +208,11 @@ dialog::backdrop{ background:rgba(20,15,10,.45); backdrop-filter:blur(3px); }
 .bulk{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
 .bulk .total{ display:flex; align-items:center; gap:8px; margin-left:auto; font-weight:700; font-size:13px; color:var(--muted); }
 .bulk .total input{ width:80px; }
+.synopsis{ margin:0; line-height:1.6; }
+.srcline{ font-size:12px; color:var(--muted); margin:10px 0 0; }
+.srcline a, .readmore{ color:var(--accent); font-weight:700; text-decoration:none; }
+.readmore{ display:inline-block; margin-top:8px; font-size:13px; }
+.tome.soonimg{ border:2px dashed var(--info); }
 .notes{ white-space:pre-wrap; background:var(--surface-2); border-radius:12px; padding:10px 12px; }
 .hint{ color:var(--muted); font-size:13px; margin:0 0 10px; }
 
@@ -307,7 +313,7 @@ dialog::backdrop{ background:rgba(20,15,10,.45); backdrop-filter:blur(3px); }
         </div>
         <button class="btn btn-primary edit-only" id="btnCheckAll">↻ Vérifier toutes les séries</button>
       </div>
-      <p class="note">Source : catalogue de la BnF (dépôt légal). La date est celle du dépôt légal, en général quelques jours avant la sortie en librairie. Si une série n'est pas trouvée, ouvrez-la → ✎ Modifier → « Titre pour la recherche des sorties ».</p>
+      <p class="note">Sources : Wikipédia (dates de sortie françaises), et le catalogue de la BnF pour les séries absentes de Wikipédia. Si une série n'est pas trouvée, ouvrez-la → ✎ Modifier → « Titre pour la recherche en ligne ».</p>
     </div>
     <div id="releasesBody"></div>
   </section>
@@ -350,7 +356,7 @@ dialog::backdrop{ background:rgba(20,15,10,.45); backdrop-filter:blur(3px); }
         <div class="field"><label for="aPoss">Tomes possédés</label><input type="text" id="aPoss" value="1" placeholder="ex. 12 ou 1-50,56-58"><small>Un nombre (tomes 1 à N) ou une liste</small></div>
         <div class="field"><label for="aTotal">Total de tomes</label><input type="number" id="aTotal" min="0" placeholder="? si en cours" inputmode="numeric"></div>
       </div>
-      <p class="note">Après l'ajout, l'appli cherche l'auteur, la couverture et le dernier tome sorti en France.</p>
+      <p class="note">Après l'ajout, l'appli cherche toute seule les tomes parus en France, leurs couvertures, les prochaines sorties et le résumé de l'histoire.</p>
       <div class="dlg-actions">
         <button type="button" class="btn" data-close>Annuler</button>
         <button type="submit" class="btn btn-primary">Ajouter</button>
@@ -415,14 +421,8 @@ dialog::backdrop{ background:rgba(20,15,10,.45); backdrop-filter:blur(3px); }
         </div>
       </div>
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
-      <div class="form-grid">
-        <div class="field"><label for="imgFolder">Dossier des couvertures</label><input type="text" id="imgFolder" placeholder="images"></div>
-        <div class="field"><label for="imgExt">Extension</label><input type="text" id="imgExt" placeholder="jpg"></div>
-        <p class="note span2" style="margin:0">Les couvertures sont cherchées sous la forme « dossier/Titre_1.jpg », « Titre_2.jpg »… Un autre nom peut être réglé série par série (✎ Modifier) ou tome par tome (🖼 Image). Sans fichier, la couverture AniList de la série est utilisée.</p>
-      </div>
-      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
       <div class="field edit-only"><label>Infos en ligne</label>
-        <small>Re-cherche l'auteur, la couverture et le statut au Japon (AniList) pour toutes les séries.</small>
+        <small>Re-cherche pour toutes mes séries : tomes parus en France, dates de sortie, couvertures, résumé (Wikipédia, BnF) et auteur (AniList).</small>
         <div class="dlg-actions" style="justify-content:flex-start;margin-top:8px"><button class="btn" id="btnRefreshInfo">↻ Mettre à jour les infos</button></div>
       </div>
       <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
@@ -673,7 +673,7 @@ function find(id){ return items.find(function(x){ return x.id === id; }); }
 function ownedOf(it){ return Array.isArray(it.owned) ? it.owned : []; }
 function ownedMain(it){ return ownedOf(it).filter(function(n){ return n !== 0; }); }
 function maxOwned(it){ var o = ownedMain(it); return o.length ? Math.max.apply(null, o) : 0; }
-function displayCount(it){ return Math.max(Number(it.tomesTotal) || 0, maxOwned(it)); }
+function displayCount(it){ return Math.max(Number(it.tomesTotal) || 0, maxOwned(it), latestReleased(it)); }
 function rangeString(list){
   if (!list || !list.length) return "";
   var s = list.slice().sort(byNum), parts = [], start = s[0], prev = s[0];
@@ -716,7 +716,39 @@ function frDate(iso, opts){
   if (isNaN(d)) return "";
   return d.toLocaleDateString("fr-FR", opts || { day:"numeric", month:"short", year:"numeric" });
 }
-function relDate(rel){ return rel.date ? frDate(rel.date) : (rel.year ? String(rel.year) : ""); }
+function dText(d, opts){
+  d = String(d || "");
+  if (d.length === 10) return frDate(d, opts);
+  if (d.length === 7) return new Date(d + "-15T12:00:00").toLocaleDateString("fr-FR", { month:"long", year:"numeric" });
+  return d;
+}
+function dKey(d){ d = String(d || ""); return d.length === 10 ? d : d.length === 7 ? d + "-28" : d ? d + "-12-31" : "9999"; }
+
+/* ---------- tomes parus / à paraître (calculés à la date du jour) ---------- */
+function volOf(it, n){ return it.info && it.info.vols ? it.info.vols[n] : null; }
+function isReleased(v){
+  if (!v || !v.d) return false;
+  var t = todayISO(), d = String(v.d);
+  if (d.length === 10) return d <= t;
+  if (d.length === 7) return d < t.slice(0, 7);
+  return v.b ? +d <= +t.slice(0, 4) : +d < +t.slice(0, 4);
+}
+function relInfo(it){
+  var vols = (it.info && it.info.vols) || {}, latest = 0, up = [];
+  Object.keys(vols).forEach(function(k){
+    var n = +k, v = vols[k]; if (!n || !v || !v.d) return;
+    if (isReleased(v)){ if (n > latest) latest = n; } else up.push(n);
+  });
+  up = up.filter(function(n){ return n > latest; }).sort(byNum);
+  return { latest:latest, latestDate: latest ? vols[latest].d : "", upcoming: up.map(function(n){ return { n:n, d:vols[n].d }; }) };
+}
+function latestReleased(it){ return relInfo(it).latest; }
+function nextUpcoming(it){ return relInfo(it).upcoming[0] || null; }
+function isRecent(d){ d = String(d || ""); if (d.length !== 10 || d > todayISO()) return false; return (Date.now() - new Date(d + "T12:00:00").getTime()) < 60 * 86400000; }
+function freshUnowned(it){
+  var r = relInfo(it); if (!r.latest || ownedOf(it).indexOf(r.latest) !== -1 || !isRecent(r.latestDate)) return null;
+  return { n:r.latest, d:r.latestDate };
+}
 
 /* ---------- couleurs ---------- */
 function hashColor(title){
@@ -726,28 +758,41 @@ function hashColor(title){
 }
 function colorOf(it){ return it.themeColor || (it.anilist && it.anilist.color) || hashColor(it.titre); }
 
-/* ---------- couvertures ---------- */
-function folderPrefix(){ var f = (imgSettings.folder || "").trim(); if (f && f.slice(-1) !== "/") f += "/"; return f; }
-function coverFile(it, n){
-  var o = it.coverOverrides && it.coverOverrides[n]; if (o) return o;
-  var ext = (imgSettings.ext || "jpg").replace(/^\./, "") || "jpg";
-  return (it.coverPrefix || it.titre || "").trim() + "_" + n + "." + ext;
+/* ---------- couvertures (en ligne, d'après l'ISBN français) ---------- */
+function isbn10(i13){
+  var d = String(i13 || "").replace(/\D/g, ""); if (d.length !== 13 || d.indexOf("978") !== 0) return null;
+  var b = d.slice(3, 12), sum = 0; for (var i=0;i<9;i++) sum += (10 - i) * +b[i];
+  var c = (11 - sum % 11) % 11; return b + (c === 10 ? "X" : String(c));
 }
-function imgSrc(it, n){ return encodeURI(folderPrefix() + coverFile(it, n)).replace(/#/g, "%23"); }
+// ePagine (images des librairies françaises) en priorité, Amazon en secours pour les ISBN 978
+function coverUrls(it, n){
+  var v = volOf(it, n), isbn = v && String(v.i || "").replace(/\D/g, ""); if (!isbn || isbn.length !== 13) return [];
+  var list = ["https://images.epagine.fr/" + isbn.slice(-3) + "/" + isbn + "_1_m.jpg"], i10 = isbn10(isbn);
+  if (i10) list.push("https://images-na.ssl-images-amazon.com/images/P/" + i10 + ".01.LZZZZZZZ.jpg");
+  return list;
+}
+function coverUrl(it, n){ return coverUrls(it, n)[0] || ""; }
 function seriesCoverSources(it){
-  var list = [], n = maxOwned(it) || 1;
-  list.push(imgSrc(it, n));
-  if (n !== 1) list.push(imgSrc(it, 1));
-  if (it.fallbackImage) list.push(encodeURI(folderPrefix() + it.fallbackImage));
+  var list = [], seen = {};
+  [maxOwned(it) || 1, 1, latestReleased(it)].forEach(function(n){ (n ? coverUrls(it, n) : []).forEach(function(u){ if (!seen[u]){ seen[u] = 1; list.push(u); } }); });
   if (it.anilist && it.anilist.cover) list.push(it.anilist.cover);
   return list;
 }
-function coverHtml(it){
-  var src = seriesCoverSources(it);
-  var initials = esc((it.titre || "?").trim().charAt(0).toUpperCase());
-  return '<div class="cover">' + initials +
-    '<img alt="" loading="lazy" src="' + esc(src[0]) + '" data-alt="' + esc(src.slice(1).join("|")) + '" onerror="window.__nextCover(this)"></div>';
+function imgTag(src, alts, onload){
+  return '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(src) + '" data-alt="' + esc((alts || []).join("|")) + '" onload="' + (onload || "window.__coverLoaded(this)") + '" onerror="window.__nextCover(this)">';
 }
+function coverHtml(it){
+  var src = seriesCoverSources(it), initials = esc((it.titre || "?").trim().charAt(0).toUpperCase());
+  return '<div class="cover">' + initials + (src.length ? imgTag(src[0], src.slice(1)) : "") + '</div>';
+}
+function tomeCoverHtml(it, n){
+  var u = coverUrls(it, n), initials = esc((it.titre || "?").trim().charAt(0).toUpperCase());
+  return '<div class="cover mini" style="--c:' + esc(colorOf(it)) + '">' + initials + (u.length ? imgTag(u[0], u.slice(1)) : "") + '</div>';
+}
+// image vide (1×1) ou vignette « pas de couverture » (carrée) : on passe à la source suivante
+function badCover(img){ return img.naturalWidth < 20 || img.naturalWidth / img.naturalHeight > 0.8; }
+window.__coverLoaded = function(img){ if (badCover(img)) window.__nextCover(img); };
+window.__tomeLoaded = function(img){ if (badCover(img)) window.__nextCover(img); else img.parentNode.classList.add("img"); };
 window.__nextCover = function(img){
   var rest = (img.getAttribute("data-alt") || "").split("|").filter(Boolean);
   if (!rest.length){ img.remove(); return; }
@@ -763,7 +808,8 @@ function normalizeItem(it){
   if (!it.coverOverrides || typeof it.coverOverrides !== "object") it.coverOverrides = {};
   if (it.readMark === undefined) it.readMark = null;
   if (it.hasZero === undefined) it.hasZero = it.owned.indexOf(0) !== -1;
-  ["auteur","coverPrefix","notes","themeColor","fallbackImage","bnfTitle"].forEach(function(k){ if (it[k] == null) it[k] = ""; });
+  ["auteur","notes","themeColor","bnfTitle"].forEach(function(k){ if (it[k] == null) it[k] = ""; });
+  delete it.release; delete it.coverPrefix; delete it.fallbackImage; delete it.coverOverrides;
   if (!it.createdAt) it.createdAt = nowISO();
   it.statut = statutOf(it);
   return it;
@@ -814,7 +860,7 @@ function deleteSlot(id, n){
 /* =========================================================
    Recherche en ligne : BnF (sorties FR) + AniList (infos)
    ========================================================= */
-function normTitle(s){ return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
+function normTitle(s){ return String(s || "").replace(/[×✕]/g, "x").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\bn[°o]\.?\s*(?=\d)/g, "n").replace(/[^a-z0-9]+/g, ""); }
 function volNum(s){
   s = String(s || "").trim();
   var m = s.match(/^(?:t(?:ome)?|vol(?:ume)?|n[o°]?|#)?\.?\s*0*(\d{1,3})$/i);
@@ -854,24 +900,116 @@ function bnfLook(series){
       if (n == null) return;
       var dl = (g("938", "d")[0] || "").match(/(\d\d)\/(\d\d)\/(\d{4})/);
       var yr = (g("260", "d")[0] || "").match(/\d{4}/);
-      var rec = { n:n, date: dl ? dl[3] + "-" + dl[2] + "-" + dl[1] : null, year: yr ? +yr[0] : null, ed:(g("260", "c")[0] || "").replace(/^\[|\]$/g, "") };
+      var rec = { n:n, date: dl ? dl[3] + "-" + dl[2] + "-" + dl[1] : null, year: yr ? +yr[0] : null, ed:(g("260", "c")[0] || "").replace(/^\[|\]$/g, ""), isbn:(g("038", "a")[0] || g("020", "a")[0] || "").replace(/[^\dX]/gi, "") };
       var b = best[n];
       if (!b || (!b.date && rec.date) || (b.date && rec.date && rec.date < b.date)) best[n] = rec;
     });
     return Object.keys(best).map(function(k){ return best[k]; }).sort(function(a,b){ return b.n - a.n; });
   });
 }
-function checkRelease(it){
-  return bnfLook(it.bnfTitle || it.titre).then(function(list){
-    var today = todayISO(), y = new Date().getFullYear();
-    var released = list.filter(function(x){ return x.date ? x.date <= today : (x.year || 0) <= y; });
-    var upcoming = list.filter(function(x){ return x.date ? x.date > today : (x.year || 0) > y; });
-    var latest = released.sort(function(a,b){ return b.n - a.n; })[0] || null;
-    upcoming = upcoming.filter(function(u){ return !latest || u.n > latest.n; }).sort(function(a,b){ return a.n - b.n; });
-    var cur = ownFind(it.id); if (!cur) return;
-    cur.release = { latest:latest, upcoming:upcoming, found:list.length > 0, checkedAt:nowISO() };
-    scheduleSave();
+var WAPI = "https://fr.wikipedia.org/w/api.php?format=json&origin=*&";
+function getJSON(u){ return fetch(u).then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+var MOIS = { janvier:1, fevrier:2, mars:3, avril:4, mai:5, juin:6, juillet:7, aout:8, septembre:9, octobre:10, novembre:11, decembre:12 };
+function pad2(n){ return String(n).padStart(2, "0"); }
+function wikiDate(raw){
+  var t = String(raw || "").replace(/<ref[\s\S]*?(\/>|<\/ref>)/g, " ").replace(/<ref[\s\S]*$/, " ")
+    .replace(/\{\{\s*date[^|]*\|/ig, " ").replace(/[{}\[\]]/g, " ").replace(/\|/g, " ").replace(/\b1er\b/g, "1")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  var m = t.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0];
+  m = t.match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/); if (m && MOIS[m[2]]) return m[3] + "-" + pad2(MOIS[m[2]]) + "-" + pad2(m[1]);
+  m = t.match(/([a-z]+)\s+(\d{4})/); if (m && MOIS[m[1]]) return m[2] + "-" + pad2(MOIS[m[1]]);
+  m = t.match(/\b(19|20)(\d{2})\b/); return m ? m[0] : "";
+}
+function tField(x, k){
+  var m = x.match(new RegExp("\\|\\s*" + k + "\\s*=\\s*((?:\\{\\{[^}]*\\}\\}|<ref[^>]*\\/>|<ref[^>]*>[^<]*<\\/ref>|[^|\\n{])*)"));
+  return m ? m[1].trim() : "";
+}
+function cleanIsbn(s){
+  var m = String(s || "").replace(/<ref[\s\S]*$/, "").match(/97[89][\d\- ]{10,17}/); if (!m) return "";
+  var d = m[0].replace(/\D/g, ""); return d.length >= 13 ? d.slice(0, 13) : "";
+}
+function isFrIsbn(i){ return /^(9782|97910)/.test(i); }
+function parseTomes(wikitext, vols){
+  String(wikitext || "").split(/\{\{\s*TomeBD\b/i).slice(1).forEach(function(x){
+    var n = parseInt(tField(x, "volume") || tField(x, "numéro") || tField(x, "numero"), 10); if (!n) return;
+    var k = null, j;
+    for (j=1;j<=4;j++){ if (isFrIsbn(cleanIsbn(tField(x, "isbn_" + j)))){ k = j; break; } }
+    if (!k) k = /^oui/i.test(tField(x, "langage_unique")) ? 1 : 2;
+    var d = wikiDate(tField(x, "sortie_" + k)), i = cleanIsbn(tField(x, "isbn_" + k));
+    if (i && !isFrIsbn(i)) i = "";
+    if (!d && !i) return;
+    var prev = vols[n]; if (!prev || (!prev.d && d) || (!prev.i && i)) vols[n] = { d: d || (prev && prev.d) || "", i: i || (prev && prev.i) || "" };
   });
+}
+function synopsisFrom(txt){
+  var secs = String(txt || "").split(/\n(?=={2,} )/), pick = null;
+  var pri = [/synopsis/i, /(histoire|intrigue|résumé|scénario)/i, /(trame|univers)/i];
+  for (var p=0;p<pri.length && !pick;p++){
+    pick = secs.find(function(sc){ var h = (sc.match(/^={2,} ([^=\n]+) =/) || [])[1]; return h && pri[p].test(h) && sc.replace(/^[^\n]*\n/, "").trim().length > 80; });
+  }
+  var body = pick ? pick.replace(/^[^\n]*\n/, "") : (secs[0] || "");
+  body = body.replace(/\s*\([^()]*[぀-ヿ㐀-鿿][^()]*\)/g, "").replace(/\n{2,}/g, "\n").trim();
+  if (body.length > 700){
+    var cut = body.slice(0, 700), e = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(".\n"), cut.lastIndexOf(" !"), cut.lastIndexOf(" ?"));
+    body = e > 250 ? cut.slice(0, e + 1).trim() : cut.trim() + "…";
+  }
+  return body;
+}
+function wikiFind(q){
+  return getJSON(WAPI + "action=query&list=search&srlimit=10&srsearch=" + encodeURIComponent(q + " manga")).then(function(s){
+    var hits = ((s.query && s.query.search) || []).map(function(x){ return x.title; })
+      .filter(function(t){ return !/^(Liste|Personnages|Chronologie|Univers)/i.test(t); });
+    var target = normTitle(q);
+    function base(t){ return normTitle(t.replace(/\s*\([^)]*\)\s*$/, "")); }
+    return hits.find(function(t){ return base(t) === target; }) ||
+           hits.find(function(t){ var b = base(t); return target.length > 3 && b.indexOf(target) === 0; }) || null;
+  });
+}
+function wikiLook(q){
+  return wikiFind(q).then(function(main){
+    if (!main) return null;
+    var base = main.replace(/\s*\([^)]*\)\s*$/, "");
+    var want = [normTitle("Liste des chapitres de " + base), normTitle("Liste des volumes de " + base), normTitle("Liste des tomes de " + base)];
+    return Promise.all([
+      getJSON(WAPI + "action=query&list=prefixsearch&pslimit=40&pssearch=" + encodeURIComponent("Liste des chapitres de " + base)),
+      getJSON(WAPI + "action=query&prop=extracts&explaintext=1&exsectionformat=wiki&redirects=1&titles=" + encodeURIComponent(main))
+    ]).then(function(r){
+      var lists = ((r[0].query && r[0].query.prefixsearch) || []).map(function(x){ return x.title; })
+        .filter(function(t){ return want.indexOf(normTitle(t.replace(/\s*\([^)]*partie[^)]*\)\s*$/i, ""))) !== -1; });
+      var pg = (r[1].query && r[1].query.pages) || {}, extract = "";
+      Object.keys(pg).forEach(function(k){ extract = pg[k].extract || extract; });
+      var pages = [main].concat(lists).slice(0, 45);
+      return getJSON(WAPI + "action=query&prop=revisions&rvprop=content&rvslots=main&redirects=1&titles=" + encodeURIComponent(pages.join("|"))).then(function(c){
+        var vols = {}, cp = (c.query && c.query.pages) || {};
+        Object.keys(cp).forEach(function(k){
+          var rv = cp[k].revisions, w = rv && rv[0] && rv[0].slots && rv[0].slots.main && rv[0].slots.main["*"];
+          parseTomes(w, vols);
+        });
+        return { source:"wikipedia", page:main, synopsis:synopsisFrom(extract), vols:vols };
+      });
+    });
+  });
+}
+function lookupSeries(it){
+  var q = it.bnfTitle || it.titre;
+  return wikiLook(q).catch(function(e){ console.warn("Wikipédia", e); return null; }).then(function(w){
+    if (w && Object.keys(w.vols).length) return w;
+    return bnfLook(q).then(function(list){
+      var vols = {};
+      list.forEach(function(x){ vols[x.n] = x.date ? { d:x.date, i:x.isbn || "" } : { d: x.year ? String(x.year) : "", i:x.isbn || "", b:1 }; });
+      return { source:"bnf", page: w ? w.page : "", synopsis: w ? w.synopsis : "", vols:vols, ed: list[0] ? list[0].ed : "" };
+    });
+  }).then(function(info){
+    var cur = ownFind(it.id); if (!cur) return;
+    info.found = Object.keys(info.vols).length > 0; info.checkedAt = nowISO();
+    cur.info = info; autoTotal(cur); cur.statut = statutOf(cur);
+    scheduleSave();
+    return info;
+  });
+}
+function autoTotal(it){
+  var a = it.anilist, r = relInfo(it);
+  if (!it.tomesTotal && a && a.status === "FINISHED" && a.volumes && r.latest >= a.volumes && !r.upcoming.length) it.tomesTotal = r.latest;
 }
 function anilistLook(title){
   var q = 'query($s:String){Page(perPage:5){media(search:$s,type:MANGA){id format title{romaji english} volumes status coverImage{large color} staff(perPage:4){edges{role node{name{full}}}}}}}';
@@ -892,11 +1030,18 @@ function fetchInfo(it){
     var cur = ownFind(it.id); if (!cur) return;
     cur.anilist = info;
     if (!cur.auteur && info.author) cur.auteur = info.author;
+    autoTotal(cur); cur.statut = statutOf(cur);
     scheduleSave();
   });
 }
 function lookupNew(it){
-  Promise.allSettled([fetchInfo(it), checkRelease(it)]).then(function(){ renderAll(); var c = ownFind(it.id); if (c && c.release && c.release.latest) toast("« " + c.titre + " » : tome " + c.release.latest.n + " paru en France"); });
+  Promise.allSettled([fetchInfo(it), lookupSeries(it)]).then(function(){
+    var c = ownFind(it.id); if (c){ autoTotal(c); c.statut = statutOf(c); scheduleSave(); }
+    renderAll();
+    if (!c) return;
+    var r = relInfo(c);
+    toast(r.latest ? "« " + c.titre + " » : " + r.latest + " tome" + (r.latest > 1 ? "s" : "") + " parus en France" : "« " + c.titre + " » : aucune info trouvée en ligne");
+  });
 }
 async function checkAll(silent){
   var own = profiles[myUid];
@@ -907,7 +1052,7 @@ async function checkAll(silent){
     if (profiles[myUid] !== own) break;          // onglet verrouillé ou changé entre-temps
     checkProgress = (i+1) + " / " + list.length;
     if (view === "releases") renderReleases();
-    try{ await checkRelease(list[i]); }catch(e){ fails++; }
+    try{ await lookupSeries(list[i]); }catch(e){ fails++; }
     if (!list[i].anilist){ try{ await fetchInfo(list[i]); }catch(e){} }
     await sleep(250);
   }
@@ -916,12 +1061,7 @@ async function checkAll(silent){
   renderAll();
   if (!silent) toast(fails ? ("Vérification terminée (" + fails + " erreur(s), réessayez plus tard)") : "Sorties à jour ✓");
 }
-function newVolumes(it){
-  var r = it.release;
-  if (!r || !r.latest) return 0;
-  return Math.max(0, r.latest.n - displayCount(it));
-}
-function nextUpcoming(it){ var r = it.release; return (r && r.upcoming && r.upcoming[0]) || null; }
+
 
 /* =========================================================
    Affichage
@@ -932,7 +1072,7 @@ function renderAll(){
   if (view === "missing") renderMissing();
   if (view === "wish") renderWish();
   if (openId && $("dlgSeries").open) renderSeries();
-  var nNew = items.filter(function(it){ return newVolumes(it) > 0; }).length;
+  var nNew = items.filter(function(it){ return freshUnowned(it); }).length;
   var b = $("cntNew"); b.hidden = !nNew; b.textContent = nNew;
 }
 function renderProfiles(){
@@ -967,26 +1107,24 @@ function renderStats(){
   $("stDone").textContent = items.filter(function(x){ return x.statut === "complete"; }).length;
 }
 function tagsHtml(it, full){
-  var t = [];
+  var t = [], r = relInfo(it);
   if (it.statut === "complete") t.push('<span class="tag ok">✓ Complète</span>');
-  var nv = newVolumes(it);
-  if (nv > 0) t.push('<span class="tag new">★ ' + (nv > 1 ? nv + " nouveaux tomes" : "Tome " + it.release.latest.n + " sorti") + '</span>');
-  var up = nextUpcoming(it);
-  if (up) t.push('<span class="tag soon">🗓 T' + up.n + (up.date ? " le " + frDate(up.date, { day:"numeric", month:"short" }) : " en " + up.year) + '</span>');
+  else if (r.latest && !missingOf(it).length) t.push('<span class="tag ok">✓ À jour</span>');
+  var f = freshUnowned(it);
+  if (f) t.push('<span class="tag new">★ T' + f.n + ' sorti le ' + dText(f.d, { day:"numeric", month:"short" }) + '</span>');
+  var up = r.upcoming[0];
+  if (up) t.push('<span class="tag soon">🗓 T' + up.n + ' ' + (String(up.d).length === 10 ? "le " + dText(up.d, { day:"numeric", month:"short" }) : "en " + dText(up.d)) + '</span>');
   if (it.readMark) t.push('<span class="tag read">🔖 Lu jusqu\'au ' + it.readMark + '</span>');
   if (full && it.anilist && it.anilist.status) t.push('<span class="tag">Japon : ' + ({ FINISHED:"terminé", RELEASING:"en cours", HIATUS:"en pause", CANCELLED:"arrêté", NOT_YET_RELEASED:"à venir" }[it.anilist.status] || it.anilist.status) + (it.anilist.volumes ? " · " + it.anilist.volumes + " tomes" : "") + '</span>');
   return t.join("");
 }
 function countText(it){
-  var poss = ownedMain(it).length, total = Number(it.tomesTotal) || 0;
-  return total ? poss + " / " + total : poss + " tome" + (poss > 1 ? "s" : "") + " · total ?";
+  var poss = ownedMain(it).length, total = Number(it.tomesTotal) || 0, lat = latestReleased(it);
+  if (total) return poss + " / " + total;
+  if (lat) return poss + " / " + lat + " parus";
+  return poss + " tome" + (poss > 1 ? "s" : "");
 }
-function pctOf(it){
-  var poss = ownedMain(it).length, total = Number(it.tomesTotal) || 0;
-  if (total) return Math.min(100, Math.round(poss / total * 100));
-  var known = Math.max(displayCount(it), it.release && it.release.latest ? it.release.latest.n : 0);
-  return known ? Math.round(poss / known * 100) : 0;
-}
+function pctOf(it){ var poss = ownedMain(it).length, den = displayCount(it); return den ? Math.min(100, Math.round(poss / den * 100)) : 0; }
 function cardHtml(it){
   return '<article class="card" data-id="' + it.id + '" style="--c:' + esc(colorOf(it)) + '" tabindex="0">' +
     coverHtml(it) +
@@ -1003,7 +1141,7 @@ function cardHtml(it){
 function filtered(){
   var list = items.slice();
   if (filter === "encours" || filter === "complete") list = list.filter(function(x){ return x.statut === filter; });
-  if (filter === "new") list = list.filter(function(x){ return newVolumes(x) > 0 || nextUpcoming(x); });
+  if (filter === "new") list = list.filter(function(x){ return freshUnowned(x) || nextUpcoming(x); });
   if (query){
     var q = normTitle(query);
     list = list.filter(function(x){ return normTitle(x.titre).indexOf(q) !== -1 || normTitle(x.auteur).indexOf(q) !== -1; });
@@ -1014,7 +1152,7 @@ function filtered(){
   if (sortMode === "progres") list.sort(function(a,b){ return pctOf(b) - pctOf(a) || byTitle(a,b); });
   if (sortMode === "sortie") list.sort(function(a,b){
     var ua = nextUpcoming(a), ub = nextUpcoming(b);
-    var ka = ua ? (ua.date || ua.year + "-12-31") : "9999", kb = ub ? (ub.date || ub.year + "-12-31") : "9999";
+    var ka = ua ? dKey(ua.d) : "9999", kb = ub ? dKey(ub.d) : "9999";
     return ka.localeCompare(kb) || byTitle(a,b);
   });
   return list;
@@ -1033,58 +1171,59 @@ function renderLibrary(){
 
 /* ---------- Sorties ---------- */
 function miniCover(it){ return '<div class="cover mini" style="--c:' + esc(colorOf(it)) + '">' + coverHtml(it).replace(/^<div class="cover">/, "").replace(/<\/div>$/, "") + '</div>'; }
-function dateBox(rel){
-  if (rel.date){ var d = new Date(rel.date + "T12:00:00"); return '<div class="date-box"><b>' + d.getDate() + '</b><span>' + d.toLocaleDateString("fr-FR", { month:"short" }).replace(".", "") + '</span></div>'; }
-  return '<div class="date-box"><b style="font-size:14px">' + (rel.year || "?") + '</b><span>année</span></div>';
+function dateBox(d){
+  d = String(d || "");
+  if (d.length === 10){ var x = new Date(d + "T12:00:00"); return '<div class="date-box"><b>' + x.getDate() + '</b><span>' + x.toLocaleDateString("fr-FR", { month:"short" }).replace(".", "") + '</span></div>'; }
+  if (d.length === 7){ var y = new Date(d + "-15T12:00:00"); return '<div class="date-box"><b style="font-size:13px">' + y.toLocaleDateString("fr-FR", { month:"short" }).replace(".", "") + '</b><span>' + d.slice(0, 4) + '</span></div>'; }
+  return '<div class="date-box"><b style="font-size:14px">' + (d || "?") + '</b><span>année</span></div>';
 }
 function renderReleases(){
   var lc = $("lastCheck");
   var lcv = (profiles[curId] || {}).lastCheck;
-  lc.innerHTML = (checking && canEdit()) ? '<span class="spin"></span> Vérification… ' + checkProgress
-    : (lcv ? "Dernière vérification : " + frDate(lcv, { day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" }) : "Jamais vérifié" + (canEdit() ? " — cliquez sur « Vérifier »" : ""));
+  lc.innerHTML = (checking && canEdit()) ? '<span class="spin"></span> Recherche en cours… ' + checkProgress
+    : (lcv ? "Dernière mise à jour complète : " + frDate(lcv, { day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" }) + " (automatique une fois par jour)" : "Mise à jour automatique une fois par jour");
   $("btnCheckAll").disabled = checking;
   var body = $("releasesBody");
   if (!items.length){ body.innerHTML = '<div class="empty"><p>Ajoutez des séries pour suivre leurs sorties.</p></div>'; return; }
 
-  var up = [], fresh = [], recent = [], notFound = [];
+  var fresh = [], up = [], recent = [], notFound = [], unchecked = 0;
   items.forEach(function(it){
-    var r = it.release;
-    if (!r){ return; }
-    if (!r.found){ notFound.push(it); return; }
-    (r.upcoming || []).forEach(function(u){ up.push({ it:it, r:u }); });
-    if (newVolumes(it) > 0) fresh.push(it);
-    if (r.latest) recent.push({ it:it, r:r.latest });
+    if (!it.info){ unchecked++; return; }
+    if (!it.info.found){ notFound.push(it); return; }
+    var r = relInfo(it);
+    r.upcoming.forEach(function(u){ up.push({ it:it, n:u.n, d:u.d }); });
+    if (r.latest){ recent.push({ it:it, n:r.latest, d:r.latestDate }); if (isRecent(r.latestDate)) fresh.push({ it:it, n:r.latest, d:r.latestDate }); }
   });
-  up.sort(function(a,b){ return (a.r.date || a.r.year + "-12-31").localeCompare(b.r.date || b.r.year + "-12-31"); });
-  recent.sort(function(a,b){ return (b.r.date || b.r.year + "-00").localeCompare(a.r.date || a.r.year + "-00"); });
-
+  up.sort(function(a,b){ return dKey(a.d).localeCompare(dKey(b.d)); });
+  recent.sort(function(a,b){ return dKey(b.d).localeCompare(dKey(a.d)); });
+  fresh.sort(function(a,b){ return dKey(b.d).localeCompare(dKey(a.d)); });
+  function ownBtn(x){
+    return ownedOf(x.it).indexOf(x.n) !== -1 ? '<span class="tag ok">✓ Possédé</span>'
+      : (canEdit() ? '<button class="btn btn-sm" data-own="' + x.it.id + ':' + x.n + '">✔ Je l\'ai</button>' : '<span class="tag">Pas encore</span>');
+  }
   var h = "";
-  h += '<div class="panel"><div class="panel-head"><div><h2>★ Nouveaux tomes à récupérer</h2><p class="sub">Sortis en France, mais pas encore dans votre suivi.</p></div></div>';
-  h += fresh.length ? '<ul class="rows">' + fresh.map(function(it){
-    var from = displayCount(it) + 1, to = it.release.latest.n;
-    return '<li>' + miniCover(it) + '<div class="grow"><div class="t" data-open="' + it.id + '">' + esc(it.titre) + '</div><div class="s">' +
-      (from === to ? "Tome " + to : "Tomes " + from + " à " + to) + ' · ' + esc(it.release.latest.ed) + ' · ' + relDate(it.release.latest) + '</div></div>' +
-      '<button class="btn btn-sm edit-only" data-track="' + it.id + '" title="Ajoute ces tomes au suivi, comme manquants">+ Suivre</button></li>';
-  }).join("") + '</ul>' : '<p class="hint">Rien de nouveau : vous êtes à jour 👌</p>';
+  if (unchecked && canEdit()) h += '<div class="banner">' + unchecked + ' série(s) pas encore recherchée(s) en ligne. <button class="btn btn-sm" id="btnCheckAll2">↻ Lancer la recherche</button></div>';
+  h += '<div class="panel"><div class="panel-head"><div><h2>★ Nouveautés</h2><p class="sub">Tomes sortis en France ces 60 derniers jours.</p></div></div>';
+  h += fresh.length ? '<ul class="rows">' + fresh.map(function(x){
+    return '<li>' + tomeCoverHtml(x.it, x.n) + '<div class="grow"><div class="t" data-open="' + x.it.id + '">' + esc(x.it.titre) + ' — tome ' + x.n + '</div><div class="s">Sorti le ' + dText(x.d, { day:"numeric", month:"long", year:"numeric" }) + '</div></div>' + ownBtn(x) + '</li>';
+  }).join("") + '</ul>' : '<p class="hint">Pas de nouveauté ces 60 derniers jours.</p>';
   h += '</div>';
 
-  h += '<div class="panel"><div class="panel-head"><div><h2>🗓 À paraître</h2><p class="sub">Tomes annoncés à la BnF, pas encore en librairie.</p></div></div>';
+  h += '<div class="panel"><div class="panel-head"><div><h2>🗓 À paraître</h2><p class="sub">Tomes annoncés, pas encore en librairie.</p></div></div>';
   h += up.length ? '<ul class="rows">' + up.map(function(x){
-    return '<li>' + dateBox(x.r) + '<div class="grow"><div class="t" data-open="' + x.it.id + '">' + esc(x.it.titre) + ' — tome ' + x.r.n + '</div><div class="s">' +
-      esc(x.r.ed) + (x.r.date ? " · " + frDate(x.r.date, { weekday:"long", day:"numeric", month:"long", year:"numeric" }) : " · courant " + x.r.year) + '</div></div></li>';
+    return '<li>' + dateBox(x.d) + '<div class="grow"><div class="t" data-open="' + x.it.id + '">' + esc(x.it.titre) + ' — tome ' + x.n + '</div><div class="s">' +
+      (String(x.d).length === 10 ? dText(x.d, { weekday:"long", day:"numeric", month:"long", year:"numeric" }) : "Prévu en " + dText(x.d)) + '</div></div></li>';
   }).join("") + '</ul>' : '<p class="hint">Aucune sortie annoncée pour l\'instant.</p>';
   h += '</div>';
 
   h += '<div class="panel"><div class="panel-head"><div><h2>Derniers tomes parus</h2><p class="sub">Le dernier tome sorti en France pour chaque série.</p></div></div>';
   h += recent.length ? '<ul class="rows">' + recent.map(function(x){
-    var have = ownedOf(x.it).indexOf(x.r.n) !== -1;
-    return '<li>' + miniCover(x.it) + '<div class="grow"><div class="t" data-open="' + x.it.id + '">' + esc(x.it.titre) + '</div><div class="s">Tome ' + x.r.n + ' · ' + esc(x.r.ed) + ' · ' + relDate(x.r) + '</div></div>' +
-      (have ? '<span class="tag ok">✓ Possédé</span>' : '<span class="tag">Pas encore</span>') + '</li>';
-  }).join("") + '</ul>' : '<p class="hint">Lancez une vérification pour remplir cette liste.</p>';
+    return '<li>' + tomeCoverHtml(x.it, x.n) + '<div class="grow"><div class="t" data-open="' + x.it.id + '">' + esc(x.it.titre) + '</div><div class="s">Tome ' + x.n + ' · ' + dText(x.d) + '</div></div>' + ownBtn(x) + '</li>';
+  }).join("") + '</ul>' : '<p class="hint">Lancez une recherche pour remplir cette liste.</p>';
   h += '</div>';
 
   if (notFound.length){
-    h += '<div class="panel"><div class="panel-head"><div><h2>Pas de sortie récente trouvée</h2><p class="sub">Série terminée en France, ou titre différent à la BnF : réglez le « Titre pour la recherche des sorties » dans ✎ Modifier.</p></div></div><ul class="rows">' +
+    h += '<div class="panel"><div class="panel-head"><div><h2>Séries introuvables en ligne</h2><p class="sub">Titre différent en France ? Ouvrez la série → ✎ Modifier → « Titre pour la recherche en ligne ».</p></div></div><ul class="rows">' +
       notFound.map(function(it){ return '<li>' + miniCover(it) + '<div class="grow"><div class="t" data-open="' + it.id + '">' + esc(it.titre) + '</div><div class="s">Recherché : « ' + esc(it.bnfTitle || it.titre) + ' »</div></div></li>'; }).join("") + '</ul></div>';
   }
   body.innerHTML = h;
@@ -1092,29 +1231,23 @@ function renderReleases(){
 
 /* ---------- Manquants ---------- */
 function renderMissing(){
-  var list = items.filter(function(it){ return missingOf(it).length || (newVolumes(it) > 0); })
+  var list = items.filter(function(it){ return missingOf(it).length; })
     .sort(function(a,b){ return (a.titre || "").localeCompare(b.titre || "", "fr", { sensitivity:"base" }); });
   var body = $("missingBody");
   if (!items.length){ body.innerHTML = '<div class="empty"><p>Ajoutez des séries pour voir ce qu\'il vous manque.</p></div>'; return; }
-  if (!list.length){ body.innerHTML = '<div class="empty"><div class="big">✓</div><h2>Rien ne manque</h2><p>Toutes vos séries suivies sont à jour.</p></div>'; return; }
+  if (!list.length){ body.innerHTML = '<div class="empty"><div class="big">✓</div><h2>Rien ne manque</h2><p>Vous avez tous les tomes parus de vos séries.</p></div>'; return; }
   var total = 0;
   var rows = list.map(function(it){
-    var miss = missingOf(it), extra = newVolumes(it);
-    var extraTxt = extra > 0 ? (extra === 1 ? "tome " + it.release.latest.n + " (nouveau)" : "tomes " + (displayCount(it)+1) + "-" + it.release.latest.n + " (nouveaux)") : "";
-    total += miss.length + extra;
+    var miss = missingOf(it); total += miss.length;
     return '<li>' + miniCover(it) + '<div class="grow"><div class="t" data-open="' + it.id + '">' + esc(it.titre) + '</div>' +
-      '<div class="s">' + (miss.length ? "Tome" + (miss.length > 1 ? "s " : " ") + rangeString(miss) : "") + (miss.length && extraTxt ? " + " : "") + extraTxt + '</div></div>' +
-      '<span class="tag new">' + (miss.length + extra) + '</span></li>';
+      '<div class="s">Tome' + (miss.length > 1 ? "s " : " ") + rangeString(miss) + '</div></div><span class="tag new">' + miss.length + '</span></li>';
   }).join("");
-  body.innerHTML = '<div class="panel"><div class="panel-head"><div><h2>Ce qu\'il vous manque</h2><p class="sub">' + total + ' tome' + (total > 1 ? "s" : "") + ' dans ' + list.length + ' série' + (list.length > 1 ? "s" : "") + '</p></div>' +
+  body.innerHTML = '<div class="panel"><div class="panel-head"><div><h2>Ce qu\'il vous manque</h2><p class="sub">' + total + ' tome' + (total > 1 ? "s" : "") + ' parus en France dans ' + list.length + ' série' + (list.length > 1 ? "s" : "") + '</p></div>' +
     '<button class="btn btn-sm" id="btnCopyMissing">📋 Copier la liste</button></div><ul class="rows">' + rows + '</ul></div>';
 }
 function missingText(){
-  return items.filter(function(it){ return missingOf(it).length || newVolumes(it) > 0; }).map(function(it){
-    var miss = missingOf(it); var extra = newVolumes(it);
-    var parts = []; if (miss.length) parts.push(rangeString(miss));
-    if (extra > 0) parts.push((displayCount(it)+1) + (extra > 1 ? "-" + it.release.latest.n : ""));
-    return "• " + it.titre + " : tome(s) " + parts.join(", ");
+  return items.filter(function(it){ return missingOf(it).length; }).map(function(it){
+    return "• " + it.titre + " : tome(s) " + rangeString(missingOf(it));
   }).join("\n");
 }
 
@@ -1141,25 +1274,32 @@ function renderSeries(){
   var c = colorOf(it);
   if (editMode && canEdit()){ body.innerHTML = editHtml(it); return; }
 
-  var r = it.release, dc = displayCount(it), owned = new Set(ownedOf(it));
+  var r = relInfo(it), dc = displayCount(it), owned = new Set(ownedOf(it)), info = it.info, online = !!(info && info.found);
+  var up = r.upcoming[0];
   var h = '<div class="hero" style="--c:' + esc(c) + '">' + coverHtml(it) +
     '<div class="hero-info"><h2>' + esc(it.titre) + '</h2>' + (it.auteur ? '<div class="author">' + esc(it.auteur) + '</div>' : '') +
     '<div class="tags">' + tagsHtml(it, true) + '</div></div>' +
     '<button class="close" data-act="close" aria-label="Fermer">✕</button></div>';
 
-  // Infos
   h += '<div class="section"><div class="kv">' +
     '<div><span>Possédés</span><b>' + countText(it) + '</b></div>' +
-    '<div><span>Dernier paru en France</span><b>' + (r && r.latest ? "Tome " + r.latest.n + " · " + relDate(r.latest) : (r ? "—" : "Pas encore vérifié")) + '</b></div>' +
-    '<div><span>Prochaine sortie</span><b>' + (nextUpcoming(it) ? "Tome " + nextUpcoming(it).n + " · " + relDate(nextUpcoming(it)) : "—") + '</b></div>' +
-    (r && r.latest && r.latest.ed ? '<div><span>Éditeur</span><b>' + esc(r.latest.ed) + '</b></div>' : '') +
+    '<div><span>Parus en France</span><b>' + (r.latest ? r.latest + " tome" + (r.latest > 1 ? "s" : "") + '<br><small style="font-weight:600;color:var(--muted)">dernier : ' + dText(r.latestDate) + '</small>' : (info ? "Introuvable" : (it._checking ? "Recherche…" : "Pas encore cherché"))) + '</b></div>' +
+    '<div><span>Prochaine sortie</span><b>' + (up ? "Tome " + up.n + '<br><small style="font-weight:600;color:var(--muted)">' + dText(up.d) + '</small>' : "—") + '</b></div>' +
+    (info && info.ed ? '<div><span>Éditeur</span><b>' + esc(info.ed) + '</b></div>' : '') +
   '</div>' +
-  '<div class="bulk edit-only"><button class="btn btn-sm" data-act="check">' + (it._checking ? '<span class="spin"></span> Recherche…' : '↻ Vérifier les sorties') + '</button>' +
+  '<div class="bulk edit-only"><button class="btn btn-sm" data-act="check">' + (it._checking ? '<span class="spin"></span> Recherche…' : '↻ Mettre à jour') + '</button>' +
     (!it.tomesTotal && it.anilist && it.anilist.status === "FINISHED" && it.anilist.volumes ? '<button class="btn btn-sm" data-act="set-total-al">Série finie : total = ' + it.anilist.volumes + '</button>' : '') +
-    (!it.tomesTotal && dc ? '<button class="btn btn-sm btn-ghost" data-act="complete-here">C\'est tout, marquer complète</button>' : '') +
-  '</div></div>';
+    (!it.tomesTotal && dc && !online ? '<button class="btn btn-sm btn-ghost" data-act="complete-here">C\'est tout, marquer complète</button>' : '') +
+  '</div>' +
+  (info ? '<p class="srcline">Source : ' + (info.page ? '<a href="https://fr.wikipedia.org/wiki/' + encodeURIComponent(info.page.replace(/ /g, "_")) + '" target="_blank" rel="noopener">Wikipédia</a>' : "") +
+          (info.source === "bnf" ? (info.page ? " + " : "") + "catalogue BnF" : "") + ' · couvertures ePagine</p>' : '') +
+  '</div>';
 
-  // Repère de lecture
+  if (info && info.synopsis){
+    h += '<div class="section"><h3>Histoire</h3><p class="synopsis">' + esc(info.synopsis).replace(/\n/g, "<br>") + '</p>' +
+      (info.page ? '<a class="readmore" href="https://fr.wikipedia.org/wiki/' + encodeURIComponent(info.page.replace(/ /g, "_")) + '" target="_blank" rel="noopener">Lire la suite sur Wikipédia →</a>' : '') + '</div>';
+  }
+
   h += '<div class="section' + (canEdit() || it.readMark ? '' : ' edit-only') + '"><h3>Lecture</h3><div class="readrow">' +
     (it.readMark ? '<span class="lbl">🔖 Tome ' + it.readMark + ' / ' + dc + '</span>' +
       '<button class="btn btn-sm edit-only" data-act="mark-prev" ' + (it.readMark <= 1 ? "disabled" : "") + ' aria-label="Tome précédent">◀</button>' +
@@ -1168,46 +1308,33 @@ function renderSeries(){
     : '<span class="lbl" style="color:var(--muted);font-weight:600">Pas de repère de lecture</span><button class="btn btn-sm" data-act="mark-start" ' + (dc ? "" : "disabled") + '>Commencer au tome 1</button>') +
   '</div></div>';
 
-  // Tomes
   h += '<div class="section" style="--c:' + esc(c) + '"><h3>Tomes <span class="edit-only" style="text-transform:none;letter-spacing:0;font-weight:600">Touchez un tome pour le sélectionner</span></h3><div class="tomegrid">';
   if (!it.hasZero) h += '<button class="tome add edit-only" data-act="add-zero" title="Ajouter un tome 0 (hors-série)" style="font-size:13px">0+</button>';
   for (var n = it.hasZero ? 0 : 1; n <= dc; n++){
-    var isO = owned.has(n), isSel = selTome === n, isM = it.readMark === n;
-    h += '<button class="tome' + (isO ? " owned" : "") + (isSel ? " sel" : "") + '" data-tome="' + n + '" title="Tome ' + n + (isO ? " — possédé" : " — manquant") + '">' +
-      '<img alt="" loading="lazy" src="' + esc(imgSrc(it, n)) + '" onload="this.parentNode.classList.add(\'img\')" onerror="this.remove()">' +
+    var isO = owned.has(n), isSel = selTome === n, isM = it.readMark === n, u = coverUrls(it, n), v = volOf(it, n);
+    h += '<button class="tome' + (isO ? " owned" : "") + (isSel ? " sel" : "") + '" data-tome="' + n + '" title="Tome ' + n + (isO ? " — possédé" : " — manquant") + (v && v.d ? " — " + dText(v.d) : "") + '">' +
+      (u.length ? imgTag(u[0], u.slice(1), "window.__tomeLoaded(this)") : "") +
       '<span class="big">' + n + '</span><span class="n">' + n + '</span>' + (isO ? '<span class="ck">✓</span>' : '') + (isM ? '<span class="bm">🔖</span>' : '') + '</button>';
   }
-  var lastKnown = r && r.latest ? r.latest.n : 0;
-  for (var g = dc + 1; g <= lastKnown; g++){
-    h += '<button class="tome ghost new' + (selTome === g ? " sel" : "") + '" data-tome="' + g + '" title="Paru en France, pas encore suivi"><strong>' + g + '</strong>paru</button>';
-  }
-  (r && r.upcoming || []).forEach(function(u){
-    if (u.n <= Math.max(dc, lastKnown)) return;
-    h += '<button class="tome ghost soon" disabled title="À paraître"><strong>' + u.n + '</strong>' + (u.date ? frDate(u.date, { day:"numeric", month:"short" }) : u.year) + '</button>';
+  r.upcoming.forEach(function(x){
+    if (x.n <= dc) return;
+    h += '<button class="tome ghost soon" disabled title="Tome ' + x.n + ' — à paraître"><strong>' + x.n + '</strong>' + (String(x.d).length === 10 ? dText(x.d, { day:"numeric", month:"short" }) : dText(x.d)) + '</button>';
   });
-  h += '<button class="tome add edit-only" data-act="add-slot" title="Ajouter une case de tome (manquant)">+</button></div>';
+  if (!online) h += '<button class="tome add edit-only" data-act="add-slot" title="Ajouter une case de tome (manquant)">+</button>';
+  h += '</div>';
 
-  // Barre d'outils du tome sélectionné
   if (selTome != null && canEdit()){
-    var sO = owned.has(selTome), isGhost = selTome > dc;
-    if (renaming){
-      h += '<div class="seltools"><span class="lbl">Tome ' + selTome + ' — fichier image</span>' +
-        '<input type="text" id="renameInput" value="' + esc((it.coverOverrides || {})[selTome] || "") + '" placeholder="' + esc(coverFile(it, selTome)) + '">' +
-        '<button class="btn btn-sm btn-primary" data-act="rename-save">OK</button><button class="btn btn-sm btn-ghost" data-act="rename-cancel">Annuler</button></div>';
-    } else {
-      h += '<div class="seltools"><span class="lbl">Tome ' + selTome + (isGhost ? " (pas encore suivi)" : "") + '</span>' +
-        '<button class="btn btn-sm ' + (sO ? "" : "btn-primary") + '" data-act="toggle-owned">' + (sO ? "✕ Je ne l'ai pas" : "✔ Je l'ai") + '</button>' +
-        (isGhost ? '<button class="btn btn-sm" data-act="track-to">Suivre jusqu\'ici (manquant)</button>' :
-        '<button class="btn btn-sm" data-act="bookmark">🔖 Repère ici</button>' +
-        '<button class="btn btn-sm" data-act="rename">🖼 Image</button>' +
-        '<button class="btn btn-sm btn-danger" data-act="delete-slot" title="Supprime la case : les tomes suivants sont renumérotés">🗑 Supprimer la case</button>') +
-      '</div>';
-    }
+    var sO = owned.has(selTome), sv = volOf(it, selTome);
+    h += '<div class="seltools"><span class="lbl">Tome ' + selTome + (sv && sv.d ? ' <small style="font-weight:600;color:var(--muted)">· ' + (isReleased(sv) ? "paru le " : "sortie le ") + dText(sv.d) + '</small>' : '') + '</span>' +
+      '<button class="btn btn-sm ' + (sO ? "" : "btn-primary") + '" data-act="toggle-owned">' + (sO ? "✕ Je ne l'ai pas" : "✔ Je l'ai") + '</button>' +
+      '<button class="btn btn-sm" data-act="bookmark">🔖 Repère ici</button>' +
+      (!online ? '<button class="btn btn-sm btn-danger" data-act="delete-slot" title="Supprime la case : les tomes suivants sont renumérotés">🗑 Supprimer la case</button>' : '') +
+    '</div>';
   }
   h += '<div class="bulk edit-only"><button class="btn btn-sm" data-act="all-owned">Tout possédé</button>' +
     (confirmClear ? '<button class="btn btn-sm btn-danger-solid" data-act="all-missing-ok">Confirmer : tout manquant ?</button><button class="btn btn-sm btn-ghost" data-act="all-missing-no">Annuler</button>'
                   : '<button class="btn btn-sm" data-act="all-missing">Tout manquant</button>') +
-    '<label class="total">Total connu <input type="number" min="0" placeholder="?" value="' + (it.tomesTotal || "") + '" data-act="total"></label></div></div>';
+    '<label class="total">Total (série finie) <input type="number" min="0" placeholder="?" value="' + (it.tomesTotal || "") + '" data-act="total"></label></div></div>';
 
   if (it.notes) h += '<div class="section"><h3>Notes</h3><div class="notes">' + esc(it.notes) + '</div></div>';
 
@@ -1225,9 +1352,7 @@ function editHtml(it){
     '<div class="field"><label>Auteur</label><input type="text" name="auteur" value="' + esc(it.auteur) + '"></div>' +
     '<div class="field"><label>Total de tomes</label><input type="number" min="0" name="tomesTotal" value="' + (it.tomesTotal || "") + '" placeholder="?"></div>' +
     '<div class="field span2"><label>Tomes possédés</label><input type="text" name="owned" value="' + esc(rangeString(ownedMain(it))) + '" placeholder="ex. 1-12, 15"></div>' +
-    '<div class="field span2"><label>Titre pour la recherche des sorties</label><input type="text" name="bnfTitle" value="' + esc(it.bnfTitle) + '" placeholder="' + esc(it.titre) + '"><small>À remplir seulement si le titre français à la BnF est différent (ex. « Kaiju n° 8 »).</small></div>' +
-    '<div class="field"><label>Nom de fichier des couvertures</label><input type="text" name="coverPrefix" value="' + esc(it.coverPrefix) + '" placeholder="' + esc(it.titre) + '"><small>Cherche « nom_1.' + esc(imgSettings.ext || "jpg") + '»…</small></div>' +
-    '<div class="field"><label>Illustration de secours</label><input type="text" name="fallbackImage" value="' + esc(it.fallbackImage) + '" placeholder="ex. Black Clover.jpg"></div>' +
+    '<div class="field span2"><label>Titre pour la recherche en ligne</label><input type="text" name="bnfTitle" value="' + esc(it.bnfTitle) + '" placeholder="' + esc(it.titre) + '"><small>Seulement si la série n\'est pas trouvée : mettez le titre exact de sa page Wikipédia en français (ex. « Kaiju no 8 »).</small></div>' +
     '<div class="field span2"><label>Couleur</label><div style="display:flex;gap:10px;align-items:center"><label style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" name="manualColor"' + (it.themeColor ? " checked" : "") + '> Couleur manuelle</label><input type="color" name="themeColor" value="' + esc(toHex(it.themeColor || colorOf(it))) + '"></div><small>Sinon, la couleur vient de la couverture officielle.</small></div>' +
     '<div class="field span2"><label>Notes</label><textarea name="notes">' + esc(it.notes) + '</textarea></div>' +
   '</div><div class="dlg-actions"><button type="button" class="btn" data-act="edit-cancel">Annuler</button><button type="submit" class="btn btn-primary">Enregistrer</button></div></form>';
@@ -1269,8 +1394,9 @@ document.addEventListener("click", function(e){
   if (e.target.closest("#btnNewProfile, #btnNewProfile2")){ openProfileDialog(); return; }
   if (e.target.closest("#btnUnlock")){ openUnlock(); return; }
   var o = e.target.closest("[data-open]"); if (o){ openSeries(o.dataset.open); return; }
-  var t = e.target.closest("[data-track]");
-  if (t && canEdit()){ var it = find(t.dataset.track); if (it && it.release && it.release.latest){ patch(it.id, { tomesTotal: Math.max(Number(it.tomesTotal) || 0, it.release.latest.n) }); toast("Tomes ajoutés au suivi (manquants)."); } return; }
+  var ow = e.target.closest("[data-own]");
+  if (ow && canEdit()){ var pr2 = ow.dataset.own.split(":"), it2 = find(pr2[0]); if (it2){ setOwned(it2.id, +pr2[1], true); toast("« " + it2.titre + " » tome " + pr2[1] + " ajouté ✓"); } return; }
+  if (e.target.closest("#btnCheckAll2")){ if (canEdit()) checkAll(false); return; }
   if (e.target.id === "btnCopyMissing"){
     var txt = missingText();
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function(){ toast("Liste copiée ✓"); }, function(){ prompt("Copiez la liste :", txt); });
@@ -1313,10 +1439,11 @@ $("seriesBody").addEventListener("click", function(e){
     case "close": $("dlgSeries").close(); break;
     case "check":
       it._checking = true; renderSeries();
-      Promise.allSettled([checkRelease(it), fetchInfo(it)]).then(function(res){
-        var c = find(it.id); if (c) delete c._checking;
+      Promise.allSettled([fetchInfo(it), lookupSeries(it)]).then(function(res){
+        var c = find(it.id); if (c){ delete c._checking; autoTotal(c); c.statut = statutOf(c); scheduleSave(); }
         renderAll();
-        toast(res[0].status === "fulfilled" ? (c && c.release && c.release.latest ? "Dernier tome paru : " + c.release.latest.n : "Aucune sortie récente trouvée") : "Recherche impossible pour le moment");
+        var lr = c ? relInfo(c).latest : 0;
+        toast(res[1].status === "fulfilled" ? (lr ? lr + " tomes parus en France" : "Rien trouvé en ligne pour ce titre") : "Recherche impossible pour le moment");
       });
       break;
     case "set-total-al": patch(it.id, { tomesTotal: it.anilist.volumes }); break;
@@ -1374,13 +1501,14 @@ $("seriesBody").addEventListener("submit", function(e){
   editMode = false;
   patch(it.id, {
     titre:titre, auteur:f.auteur.value.trim(), tomesTotal: tot ? Math.max(0, parseInt(tot,10) || 0) : null, owned:owned,
-    bnfTitle:f.bnfTitle.value.trim(), coverPrefix:f.coverPrefix.value.trim(), fallbackImage:f.fallbackImage.value.trim(),
+    bnfTitle:f.bnfTitle.value.trim(),
     themeColor: f.manualColor.checked ? f.themeColor.value : "", notes:f.notes.value.trim()
   });
   toast("Modifications enregistrées.");
   if (titleChanged || bnfChanged){
     var cur = find(it.id);
-    Promise.allSettled([checkRelease(cur), titleChanged ? fetchInfo(cur) : null]).then(renderAll);
+    cur._checking = true; renderAll();
+    Promise.allSettled([lookupSeries(cur), titleChanged ? fetchInfo(cur) : null]).then(function(){ var c2 = find(cur.id); if (c2) delete c2._checking; renderAll(); });
   }
 });
 
@@ -1408,18 +1536,21 @@ $("wishList").addEventListener("click", function(e){
 
 // Réglages
 $("btnSettings").addEventListener("click", function(){
-  $("imgFolder").value = imgSettings.folder; $("imgExt").value = imgSettings.ext;
   $("modeInfo").innerHTML = (backend && backend.mode === "cloud" ? "☁ Mode en ligne : tous les onglets sont partagés via Firebase." : "💾 Mode local : les onglets restent sur cet appareil (Firebase n'est pas configuré).") +
     (myUid && profiles[myUid] ? "<br>Onglet déverrouillé ici : <b>" + esc(profiles[myUid].nom) + "</b>." : "<br>Aucun onglet déverrouillé sur cet appareil.");
   delConfirm = false; $("btnDeleteProfile").textContent = "🗑 Supprimer mon onglet";
   $("dlgSettings").showModal();
 });
-$("imgFolder").addEventListener("change", function(){ imgSettings.folder = this.value.trim(); store(IMG_KEY, imgSettings); renderAll(); });
-$("imgExt").addEventListener("change", function(){ imgSettings.ext = this.value.trim().replace(/^\./, "") || "jpg"; store(IMG_KEY, imgSettings); renderAll(); });
 $("btnRefreshInfo").addEventListener("click", async function(){
   if (!canEdit()) return;
   var b = this; b.disabled = true; var list = items.slice();
-  for (var i=0;i<list.length;i++){ b.innerHTML = '<span class="spin"></span> ' + (i+1) + " / " + list.length; try{ await fetchInfo(list[i]); }catch(e){} await sleep(300); }
+  for (var i=0;i<list.length;i++){
+    b.innerHTML = '<span class="spin"></span> ' + (i+1) + " / " + list.length;
+    try{ await fetchInfo(list[i]); }catch(e){}
+    try{ await lookupSeries(list[i]); }catch(e){}
+    await sleep(250);
+  }
+  if (profiles[myUid]){ profiles[myUid].lastCheck = nowISO(); scheduleSave(); }
   b.disabled = false; b.textContent = "↻ Mettre à jour les infos"; renderAll(); toast("Infos mises à jour ✓");
 });
 
@@ -1430,7 +1561,7 @@ $("btnExport").addEventListener("click", function(){
   if (!items.length && !wishlist.length){ toast("Rien à exporter pour l'instant."); return; }
   var pname = profiles[curId] ? profiles[curId].nom : "";
   var series = items.map(function(it){
-    var poss = ownedMain(it).length, r = it.release || {};
+    var poss = ownedMain(it).length, r = relInfo(it), u0 = r.upcoming[0];
     return {
       "Titre": it.titre, "Auteur": it.auteur, "Statut": it.statut === "complete" ? "Complète" : "En cours",
       "Tomes possédés (nb)": poss, "Tomes total": it.tomesTotal || "",
@@ -1439,17 +1570,16 @@ $("btnExport").addEventListener("click", function(){
       "Tomes manquants (liste)": rangeString(missingOf(it)).replace(/ /g, ""),
       "Tome 0 (bonus)": it.hasZero ? (ownedOf(it).indexOf(0) !== -1 ? "Possédé" : "Non possédé") : "",
       "Repère de lecture": it.readMark || "",
-      "Nom fichier couverture": it.coverPrefix, "Titre recherche sorties": it.bnfTitle,
-      "Dernier tome paru (France)": r.latest ? r.latest.n : "", "Date de parution": r.latest ? relDate(r.latest) : "",
-      "Prochain tome": r.upcoming && r.upcoming[0] ? r.upcoming[0].n : "", "Date prochain tome": r.upcoming && r.upcoming[0] ? relDate(r.upcoming[0]) : "",
-      "Éditeur": r.latest ? r.latest.ed : "",
+      "Titre recherche sorties": it.bnfTitle,
+      "Tomes parus en France": r.latest || "", "Date du dernier tome": r.latest ? dText(r.latestDate) : "",
+      "Prochain tome": u0 ? u0.n : "", "Date prochain tome": u0 ? dText(u0.d) : "",
       "Notes": it.notes, "Ajouté le": stamp(it.createdAt), "Modifié le": stamp(it.updatedAt)
     };
   });
   var tomes = [];
   items.forEach(function(it){
     var o = new Set(ownedOf(it));
-    for (var n = it.hasZero ? 0 : 1; n <= displayCount(it); n++) tomes.push({ "Série":it.titre, "Tome n°":n, "Possédé":o.has(n) ? "Oui" : "Non", "Repère de lecture ici":it.readMark === n ? "Oui" : "", "Fichier image":coverFile(it, n) });
+    for (var n = it.hasZero ? 0 : 1; n <= displayCount(it); n++) tomes.push({ "Série":it.titre, "Tome n°":n, "Possédé":o.has(n) ? "Oui" : "Non", "Repère de lecture ici":it.readMark === n ? "Oui" : "", "Sortie en France": volOf(it, n) ? dText(volOf(it, n).d) : "", "ISBN": volOf(it, n) ? volOf(it, n).i : "" });
   });
   var wb = XLSX.utils.book_new();
   var ws1 = XLSX.utils.json_to_sheet(series); ws1["!cols"] = [{wch:28},{wch:20},{wch:11},{wch:10},{wch:10},{wch:11},{wch:18},{wch:18},{wch:12},{wch:10},{wch:22},{wch:22},{wch:12},{wch:14},{wch:10},{wch:14},{wch:16},{wch:34},{wch:16},{wch:16}];
@@ -1478,7 +1608,7 @@ $("importFile").addEventListener("change", function(e){
       }
       persist(); renderAll();
       toast(added || wAdded ? (added + " série(s)" + (wAdded ? " et " + wAdded + " souhait(s)" : "") + " importée(s) ✓") : "Aucune nouvelle série dans ce fichier.");
-      if (added){ $("dlgSettings").close(); setTimeout(function(){ checkAll(true); }, 800); }
+      if (added){ $("dlgSettings").close(); setTimeout(function(){ checkAll(false); }, 800); }
     }catch(err){ toast("Impossible de lire ce fichier."); }
     e.target.value = "";
   };
@@ -1500,7 +1630,7 @@ function importRows(rows){
     var rm = parseInt(k["repère de lecture"] || "", 10);
     items.push(normalizeItem({
       id:uid(), titre:titre, auteur:String(k["auteur"] || "").trim(), owned:owned, tomesTotal: isNaN(total) ? null : total,
-      coverPrefix:String(k["nom fichier couverture"] || "").trim(), bnfTitle:String(k["titre recherche sorties"] || "").trim(),
+      bnfTitle:String(k["titre recherche sorties"] || "").trim(),
       readMark: isNaN(rm) ? null : rm, hasZero: !!zero, notes:String(k["notes"] || "").trim(), createdAt:nowISO(), updatedAt:nowISO()
     }));
     count++;
