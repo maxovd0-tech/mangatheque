@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f1ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131211" media="(prefers-color-scheme: dark)">
+<title>Ma Mangathèque</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e0412f'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='white' font-family='serif'%3E%E8%94%B5%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f1ea; --surface:#fffdf9; --surface-2:#efe9df; --ink:#1c1a18; --muted:#6e675e; --line:#e3dcd0;
+  --accent:#e0412f; --accent-ink:#fff; --ok:#2e8a57; --warn:#c97a12; --info:#2f6fd6; --danger:#c8352a;
+  --radius:18px; --shadow:0 1px 2px rgba(40,30,20,.06), 0 8px 24px -12px rgba(40,30,20,.18);
+  --font:"Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display:"Dela Gothic One", "Manrope", sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#131211; --surface:#1c1a18; --surface-2:#262320; --ink:#f3efe8; --muted:#a59e94; --line:#2f2b27;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px -14px rgba(0,0,0,.6); --info:#6a9cf0; --ok:#4cb27a; --warn:#e0a040; }
+}
+*{ box-sizing:border-box; }
+html,body{ margin:0; }
+body{ background:var(--bg); color:var(--ink); font-family:var(--font); font-size:15px; line-height:1.45; -webkit-font-smoothing:antialiased; }
+button,input,select,textarea{ font:inherit; color:inherit; }
+button{ cursor:pointer; }
+[hidden]{ display:none !important; }
+.wrap{ max-width:1180px; margin:0 auto; padding:20px 18px 110px; }
+
+/* ---------- header ---------- */
+.top{ display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:18px; }
+.brand{ display:flex; align-items:center; gap:14px; }
+.logo{ width:48px; height:48px; border-radius:14px; background:var(--accent); color:#fff; display:grid; place-items:center; font-family:serif; font-size:28px; font-weight:700; box-shadow:0 6px 18px -6px rgba(224,65,47,.6); transform:rotate(-4deg); }
+.brand h1{ font-family:var(--display); font-weight:400; font-size:26px; margin:0; letter-spacing:.3px; line-height:1.1; }
+.brand p{ margin:2px 0 0; color:var(--muted); font-size:13px; }
+.top-right{ display:flex; align-items:center; gap:10px; }
+.stats{ display:flex; gap:8px; }
+.stat{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:7px 13px; text-align:center; min-width:74px; }
+.stat b{ display:block; font-size:19px; font-weight:800; font-variant-numeric:tabular-nums; }
+.stat span{ font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; font-weight:600; }
+.icon-btn{ width:40px; height:40px; border-radius:12px; border:1px solid var(--line); background:var(--surface); display:grid; place-items:center; font-size:18px; flex:none; }
+.icon-btn:hover{ border-color:var(--muted); }
+
+/* ---------- profils ---------- */
+.profiles{ display:flex; gap:8px; overflow-x:auto; padding:3px 3px 6px; margin:0 -3px 10px; scrollbar-width:none; }
+.profiles::-webkit-scrollbar{ display:none; }
+.prof{ --pc:var(--accent); flex:none; display:flex; align-items:center; gap:8px; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:5px 13px 5px 5px; font-weight:700; }
+.prof .av{ width:30px; height:30px; border-radius:50%; background:var(--pc); color:#fff; display:grid; place-items:center; font-size:14px; font-weight:800; }
+.prof .lk{ font-size:12px; opacity:.75; }
+.prof[aria-pressed="true"]{ border-color:var(--pc); box-shadow:0 0 0 2px color-mix(in srgb, var(--pc) 40%, transparent); }
+.prof.add{ padding:9px 15px; color:var(--muted); border-style:dashed; background:transparent; }
+.banner{ display:flex; align-items:center; gap:10px; justify-content:space-between; flex-wrap:wrap; background:var(--surface-2); border-radius:14px; padding:10px 14px; margin-bottom:14px; font-weight:600; }
+.banner.err{ background:color-mix(in srgb, var(--danger) 13%, transparent); color:var(--danger); }
+.ro .edit-only{ display:none !important; }
+.swatches{ display:flex; gap:8px; flex-wrap:wrap; }
+.swatch{ width:34px; height:34px; border-radius:50%; border:3px solid var(--surface); box-shadow:0 0 0 1px var(--line); padding:0; }
+.swatch[aria-pressed="true"]{ box-shadow:0 0 0 3px var(--ink); }
+.checkline{ display:flex; gap:8px; align-items:center; font-weight:600; }
+.form-err{ color:var(--danger); font-weight:700; margin:10px 0 0; }
+.lockbtn{ width:auto; padding:0 12px; gap:6px; font-weight:700; font-size:13px; display:flex; }
+
+/* ---------- tabs ---------- */
+.tabs{ display:flex; gap:4px; background:var(--surface-2); padding:4px; border-radius:14px; margin-bottom:16px; overflow-x:auto; scrollbar-width:none; position:sticky; top:8px; z-index:5; box-shadow:0 0 0 6px var(--bg); }
+.tabs::-webkit-scrollbar{ display:none; }
+.tab{ flex:1; white-space:nowrap; border:0; background:transparent; padding:10px 14px; border-radius:11px; font-weight:700; color:var(--muted); display:flex; align-items:center; justify-content:center; gap:7px; }
+.tab[aria-selected="true"]{ background:var(--surface); color:var(--ink); box-shadow:var(--shadow); }
+.tab .pill-count{ background:var(--accent); color:#fff; font-size:11px; border-radius:999px; padding:1px 7px; font-weight:800; }
+
+/* ---------- buttons & fields ---------- */
+.btn{ border:1px solid var(--line); background:var(--surface); border-radius:12px; padding:9px 14px; font-weight:700; display:inline-flex; align-items:center; gap:7px; justify-content:center; white-space:nowrap; }
+.btn:hover{ border-color:var(--muted); }
+.btn:disabled{ opacity:.45; cursor:default; }
+.btn-primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+.btn-primary:hover{ filter:brightness(1.06); border-color:var(--accent); }
+.btn-danger{ color:var(--danger); }
+.btn-danger-solid{ background:var(--danger); border-color:var(--danger); color:#fff; }
+.btn-sm{ padding:6px 11px; font-size:13px; border-radius:10px; }
+.btn-ghost{ background:transparent; }
+.field{ display:flex; flex-direction:column; gap:5px; }
+.field label{ font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+.field small{ color:var(--muted); font-size:12px; }
+input[type=text],input[type=number],input[type=search],select,textarea{
+  width:100%; border:1px solid var(--line); background:var(--surface); border-radius:12px; padding:10px 12px; outline:none; }
+input:focus,select:focus,textarea:focus{ border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+textarea{ min-height:80px; resize:vertical; }
+input[type=color]{ width:46px; height:40px; border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:3px; }
+
+/* ---------- library toolbar ---------- */
+.toolbar{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+.toolbar .search{ flex:1 1 220px; position:relative; }
+.toolbar .search input{ padding-left:36px; }
+.toolbar .search::before{ content:"⌕"; position:absolute; left:13px; top:50%; transform:translateY(-52%); color:var(--muted); font-size:18px; }
+.chips{ display:flex; gap:6px; flex-wrap:wrap; }
+.chip{ border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:7px 13px; font-weight:700; font-size:13px; color:var(--muted); }
+.chip[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:var(--bg); }
+.toolbar select{ width:auto; }
+
+/* ---------- cards ---------- */
+.grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:14px; }
+.card{ --c:var(--accent); position:relative; display:flex; gap:14px; padding:14px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); cursor:pointer; overflow:hidden; transition:transform .15s ease, border-color .15s; text-align:left; width:100%; }
+.card::before{ content:""; position:absolute; inset:0 auto 0 0; width:4px; background:var(--c); }
+.card:hover{ transform:translateY(-2px); border-color:color-mix(in srgb, var(--c) 45%, var(--line)); }
+.cover{ flex:none; width:78px; aspect-ratio:2/3; border-radius:10px; overflow:hidden; background:linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 55%, #000)); display:grid; place-items:center; color:#fff; font-family:var(--display); font-size:24px; box-shadow:0 4px 12px -4px rgba(0,0,0,.35); position:relative; }
+.cover img{ width:100%; height:100%; object-fit:cover; display:block; position:absolute; inset:0; }
+.card .info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
+.card h3{ margin:0; font-size:16.5px; font-weight:800; line-height:1.2; padding-right:44px; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.card .author{ color:var(--muted); font-size:13px; margin-top:-3px; }
+.bar{ height:7px; border-radius:99px; background:var(--surface-2); overflow:hidden; }
+.bar span{ display:block; height:100%; background:var(--c); border-radius:99px; }
+.meta{ display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13px; }
+.count{ font-weight:800; font-variant-numeric:tabular-nums; }
+.tags{ display:flex; gap:5px; flex-wrap:wrap; }
+.tag{ font-size:11.5px; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--surface-2); color:var(--muted); white-space:nowrap; }
+.tag.ok{ background:color-mix(in srgb, var(--ok) 16%, transparent); color:var(--ok); }
+.tag.new{ background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--accent); }
+.tag.soon{ background:color-mix(in srgb, var(--info) 15%, transparent); color:var(--info); }
+.tag.read{ background:color-mix(in srgb, var(--warn) 16%, transparent); color:var(--warn); }
+.quick{ position:absolute; top:12px; right:12px; border:1px solid var(--line); background:var(--surface); border-radius:10px; padding:4px 8px; font-weight:800; font-size:12.5px; color:var(--muted); }
+.quick:hover{ color:var(--c); border-color:var(--c); }
+
+.empty{ text-align:center; padding:60px 20px; color:var(--muted); border:2px dashed var(--line); border-radius:var(--radius); }
+.empty .big{ font-family:var(--display); font-size:46px; color:var(--accent); opacity:.85; }
+.empty h2{ color:var(--ink); margin:8px 0 6px; }
+
+/* ---------- panels (sorties / manquants / souhaits) ---------- */
+.panel{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); margin-bottom:14px; }
+.panel-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+.panel h2{ margin:0; font-size:17px; font-weight:800; }
+.panel .sub{ color:var(--muted); font-size:13px; margin:2px 0 0; }
+.rows{ list-style:none; margin:0; padding:0; }
+.rows li{ display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+.rows li:first-child{ border-top:0; }
+.rows .mini{ width:38px; font-size:14px; border-radius:7px; }
+.rows .grow{ flex:1; min-width:0; }
+.rows .t{ font-weight:800; cursor:pointer; }
+.rows .t:hover{ color:var(--accent); }
+.rows .s{ color:var(--muted); font-size:13px; }
+.date-box{ flex:none; width:54px; text-align:center; border-radius:12px; background:var(--surface-2); padding:6px 0; line-height:1.1; }
+.date-box b{ display:block; font-size:19px; font-weight:800; }
+.date-box span{ font-size:11px; text-transform:uppercase; color:var(--muted); font-weight:700; }
+.progress-line{ font-size:13px; color:var(--muted); display:flex; align-items:center; gap:10px; }
+.progress-line .bar{ flex:1; }
+.note{ font-size:12.5px; color:var(--muted); margin-top:10px; }
+.wishform{ display:flex; gap:8px; flex-wrap:wrap; }
+.wishform input{ flex:1 1 200px; }
+
+/* ---------- dialogs ---------- */
+dialog{ border:0; padding:0; background:var(--surface); color:var(--ink); border-radius:24px; width:min(760px, calc(100vw - 24px)); max-height:calc(100dvh - 32px); box-shadow:0 30px 80px -20px rgba(0,0,0,.45); overflow:hidden; }
+dialog.small{ width:min(520px, calc(100vw - 24px)); }
+dialog::backdrop{ background:rgba(20,15,10,.45); backdrop-filter:blur(3px); }
+.dlg-scroll{ max-height:calc(100dvh - 32px); overflow:auto; overscroll-behavior:contain; }
+.dlg-body{ padding:20px; }
+.dlg-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:18px 20px 0; }
+.dlg-head h2{ margin:0; font-size:20px; font-weight:800; }
+.close{ border:0; background:var(--surface-2); width:36px; height:36px; border-radius:50%; font-size:18px; display:grid; place-items:center; flex:none; }
+.form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.form-grid .span2{ grid-column:1 / -1; }
+.dlg-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:16px; flex-wrap:wrap; }
+@media (max-width:640px){
+  dialog, dialog.small{ width:100vw; max-width:100vw; max-height:94dvh; margin:auto 0 0; border-radius:22px 22px 0 0; }
+  .dlg-scroll{ max-height:94dvh; }
+  .form-grid{ grid-template-columns:1fr; }
+}
+
+/* ---------- series detail ---------- */
+.hero{ --c:var(--accent); position:relative; padding:22px 20px 18px; display:flex; gap:18px; align-items:flex-end; background:linear-gradient(135deg, color-mix(in srgb, var(--c) 30%, var(--surface)), var(--surface) 75%); border-bottom:1px solid var(--line); }
+.hero .cover{ width:104px; font-size:32px; }
+.hero h2{ margin:0; font-size:24px; font-weight:800; line-height:1.15; }
+.hero .author{ color:var(--muted); margin-top:3px; }
+.hero .tags{ margin-top:9px; }
+.hero .close{ position:absolute; top:14px; right:14px; background:color-mix(in srgb, var(--surface) 80%, transparent); }
+.hero .hero-info{ flex:1; min-width:0; padding-right:30px; }
+.section{ padding:16px 20px; border-bottom:1px solid var(--line); }
+.section:last-child{ border-bottom:0; }
+.section h3{ margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); font-weight:800; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.kv{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
+.kv div{ background:var(--surface-2); border-radius:12px; padding:10px 12px; }
+.kv span{ display:block; font-size:11.5px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:.4px; }
+.kv b{ font-size:15px; }
+.readrow{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.readrow .lbl{ font-weight:800; flex:1; }
+.tomegrid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(58px, 1fr)); gap:8px; }
+.tome{ position:relative; aspect-ratio:2/3; border-radius:8px; border:2px solid transparent; padding:0; overflow:hidden; background:var(--surface-2); display:grid; place-items:center; font-weight:800; font-size:17px; color:var(--muted); transition:transform .12s; }
+.tome img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; }
+.tome.img img{ opacity:.4; filter:grayscale(1) brightness(1.05); }
+.tome.img.owned img{ filter:none; opacity:1; }
+.tome.owned{ background:var(--c); color:#fff; }
+.tome .n{ display:none; position:absolute; left:4px; bottom:4px; font-size:11px; background:rgba(0,0,0,.62); color:#fff; border-radius:6px; padding:1px 5px; }
+.tome.img .n{ display:block; }
+.tome.img .big{ display:none; }
+.tome .ck{ position:absolute; top:4px; right:4px; width:18px; height:18px; border-radius:50%; background:var(--ok); color:#fff; font-size:11px; display:grid; place-items:center; }
+.tome .bm{ position:absolute; top:2px; left:3px; font-size:14px; }
+.tome:hover{ transform:scale(1.06); }
+.tome.sel{ border-color:var(--ink); transform:scale(1.08); box-shadow:0 6px 16px -6px rgba(0,0,0,.5); }
+.tome.ghost{ border:2px dashed var(--line); background:transparent; font-size:11px; line-height:1.15; text-align:center; padding:3px; flex-direction:column; }
+.tome.ghost.new{ border-color:var(--accent); color:var(--accent); }
+.tome.ghost.soon{ border-color:var(--info); color:var(--info); }
+.tome.ghost strong{ font-size:16px; display:block; }
+.tome.add{ border:2px dashed var(--line); background:transparent; font-size:22px; }
+.tome.add:hover{ border-color:var(--muted); color:var(--ink); }
+.seltools{ margin-top:12px; background:var(--surface-2); border-radius:14px; padding:10px 12px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.seltools .lbl{ font-weight:800; margin-right:auto; }
+.seltools input{ flex:1 1 180px; }
+.bulk{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px; }
+.bulk .total{ display:flex; align-items:center; gap:8px; margin-left:auto; font-weight:700; font-size:13px; color:var(--muted); }
+.bulk .total input{ width:80px; }
+.notes{ white-space:pre-wrap; background:var(--surface-2); border-radius:12px; padding:10px 12px; }
+.hint{ color:var(--muted); font-size:13px; margin:0 0 10px; }
+
+/* ---------- toast / fab ---------- */
+.toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(30px); background:var(--ink); color:var(--bg); padding:11px 18px; border-radius:14px; font-weight:700; opacity:0; pointer-events:none; transition:.25s; z-index:100; max-width:calc(100vw - 32px); text-align:center; }
+.toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+.fab{ position:fixed; right:22px; bottom:22px; z-index:20; border:0; background:var(--accent); color:#fff; border-radius:18px; padding:15px 20px; font-weight:800; font-size:15px; box-shadow:0 12px 30px -10px rgba(224,65,47,.8); display:flex; gap:8px; align-items:center; }
+.fab:hover{ filter:brightness(1.06); }
+.spin{ display:inline-block; width:14px; height:14px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; vertical-align:-2px; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+@media (max-width:640px){
+  .wrap{ padding:14px 12px 110px; }
+  .brand h1{ font-size:21px; }
+  .logo{ width:42px; height:42px; font-size:24px; }
+  .stats{ width:100%; }
+  .stat{ flex:1; min-width:0; }
+  .top-right{ width:100%; }
+  .grid{ grid-template-columns:1fr; gap:10px; }
+  .cover{ width:66px; }
+  .hero{ padding:18px 16px 14px; gap:14px; }
+  .hero .cover{ width:84px; }
+  .hero h2{ font-size:20px; }
+  .section{ padding:14px 16px; }
+  .tomegrid{ grid-template-columns:repeat(auto-fill, minmax(52px, 1fr)); gap:7px; }
+  .tab{ flex-direction:column; gap:1px; padding:7px 4px; font-size:12px; position:relative; }
+  .tab .ico{ font-size:17px; }
+  .tab .pill-count{ position:absolute; top:3px; right:10%; }
+  .chips{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; width:100%; }
+  .chip{ flex:none; }
+  .toolbar select{ width:100%; }
+  .bulk .total{ margin-left:0; }
+  .fab{ right:14px; bottom:14px; }
+}
+@media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">蔵</div>
+      <div>
+        <h1>Ma Mangathèque</h1>
+        <p id="who">Chargement…</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="stats">
+        <div class="stat"><b id="stSeries">0</b><span>Séries</span></div>
+        <div class="stat"><b id="stTomes">0</b><span>Tomes</span></div>
+        <div class="stat"><b id="stDone">0</b><span>Complètes</span></div>
+      </div>
+      <button class="icon-btn lockbtn" id="btnLock" title="Verrouiller mon onglet" hidden>🔒 Verrouiller</button>
+      <button class="icon-btn" id="btnSettings" title="Réglages, import / export" aria-label="Réglages">⚙</button>
+    </div>
+  </header>
+
+  <div class="profiles" id="profiles" aria-label="Onglets des personnes"></div>
+  <div id="banner"></div>
+
+  <nav class="tabs" role="tablist" id="viewTabs">
+    <button class="tab" role="tab" data-view="library" aria-selected="true"><span class="ico">📚</span> Bibliothèque</button>
+    <button class="tab" role="tab" data-view="releases" aria-selected="false"><span class="ico">🗓</span> Sorties <span class="pill-count" id="cntNew" hidden></span></button>
+    <button class="tab" role="tab" data-view="missing" aria-selected="false"><span class="ico">🧩</span> Manquants</button>
+    <button class="tab" role="tab" data-view="wish" aria-selected="false"><span class="ico">💭</span> Souhaits</button>
+  </nav>
+
+  <!-- Bibliothèque -->
+  <section id="view-library">
+    <div class="toolbar">
+      <div class="search"><input type="search" id="q" placeholder="Rechercher une série ou un auteur…" aria-label="Rechercher"></div>
+      <div class="chips" id="filters">
+        <button class="chip" data-f="all" aria-pressed="true">Toutes</button>
+        <button class="chip" data-f="encours" aria-pressed="false">En cours</button>
+        <button class="chip" data-f="complete" aria-pressed="false">Complètes</button>
+        <button class="chip" data-f="new" aria-pressed="false">Nouveautés</button>
+      </div>
+      <select id="sort" aria-label="Trier">
+        <option value="titre">Titre A → Z</option>
+        <option value="recent">Ajout récent</option>
+        <option value="progres">Progression</option>
+        <option value="sortie">Prochaine sortie</option>
+      </select>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div id="emptyLib"></div>
+  </section>
+
+  <!-- Sorties -->
+  <section id="view-releases" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Sorties en France</h2>
+          <p class="sub" id="lastCheck">Jamais vérifié</p>
+        </div>
+        <button class="btn btn-primary edit-only" id="btnCheckAll">↻ Vérifier toutes les séries</button>
+      </div>
+      <p class="note">Source : catalogue de la BnF (dépôt légal). La date est celle du dépôt légal, en général quelques jours avant la sortie en librairie. Si une série n'est pas trouvée, ouvrez-la → ✎ Modifier → « Titre pour la recherche des sorties ».</p>
+    </div>
+    <div id="releasesBody"></div>
+  </section>
+
+  <!-- Manquants -->
+  <section id="view-missing" hidden>
+    <div id="missingBody"></div>
+  </section>
+
+  <!-- Souhaits -->
+  <section id="view-wish" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Liste de souhaits</h2>
+          <p class="sub">Des séries que vous voulez commencer, pas encore suivies tome par tome.</p>
+        </div>
+      </div>
+      <form class="wishform edit-only" id="wishForm">
+        <input type="text" id="wTitre" placeholder="Titre de la série" required autocomplete="off">
+        <input type="text" id="wNote" placeholder="Note (optionnel), ex. « à partir du tome 5 »" autocomplete="off">
+        <button class="btn btn-primary" type="submit">+ Ajouter</button>
+      </form>
+    </div>
+    <div class="panel"><ul class="rows" id="wishList"></ul></div>
+  </section>
+</div>
+
+<button class="fab edit-only" id="fab">＋ Ajouter une série</button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Ajouter -->
+<dialog id="dlgAdd" class="small">
+  <div class="dlg-scroll">
+    <div class="dlg-head"><h2>Nouvelle série</h2><button class="close" data-close aria-label="Fermer">✕</button></div>
+    <form class="dlg-body" id="addForm">
+      <div class="form-grid">
+        <div class="field span2"><label for="aTitre">Titre</label><input type="text" id="aTitre" required placeholder="ex. Black Clover" autocomplete="off"></div>
+        <div class="field span2"><label for="aAuteur">Auteur (optionnel)</label><input type="text" id="aAuteur" placeholder="Rempli automatiquement si vide" autocomplete="off"></div>
+        <div class="field"><label for="aPoss">Tomes possédés</label><input type="text" id="aPoss" value="1" placeholder="ex. 12 ou 1-50,56-58"><small>Un nombre (tomes 1 à N) ou une liste</small></div>
+        <div class="field"><label for="aTotal">Total de tomes</label><input type="number" id="aTotal" min="0" placeholder="? si en cours" inputmode="numeric"></div>
+      </div>
+      <p class="note">Après l'ajout, l'appli cherche l'auteur, la couverture et le dernier tome sorti en France.</p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" data-close>Annuler</button>
+        <button type="submit" class="btn btn-primary">Ajouter</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- Nouvel onglet -->
+<dialog id="dlgProfile" class="small">
+  <div class="dlg-scroll">
+    <div class="dlg-head"><h2>Nouvel onglet</h2><button class="close" data-close aria-label="Fermer">✕</button></div>
+    <form class="dlg-body" id="profileForm">
+      <div class="form-grid">
+        <div class="field span2"><label for="pNom">Prénom</label><input type="text" id="pNom" required maxlength="24" autocomplete="off" placeholder="ex. Maxime"></div>
+        <div class="field"><label for="pCode">Code secret</label><input type="password" id="pCode" required minlength="6" autocomplete="new-password" placeholder="6 caractères minimum"></div>
+        <div class="field"><label for="pCode2">Confirmer le code</label><input type="password" id="pCode2" required minlength="6" autocomplete="new-password"></div>
+        <div class="field span2"><label>Couleur</label><div class="swatches" id="swatches"></div></div>
+        <label class="span2 checkline" id="oldDataLine" hidden><input type="checkbox" id="pOld" checked> <span id="oldDataTxt"></span></label>
+      </div>
+      <p class="note">Tout le monde peut regarder les onglets, mais seule la personne qui connaît le code peut modifier le sien. Notez-le bien.</p>
+      <p class="form-err" id="profileErr" hidden></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" data-close>Annuler</button>
+        <button type="submit" class="btn btn-primary" id="profileSubmit">Créer mon onglet</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- Déverrouiller -->
+<dialog id="dlgUnlock" class="small">
+  <div class="dlg-scroll">
+    <div class="dlg-head"><h2 id="unlockTitle">Déverrouiller</h2><button class="close" data-close aria-label="Fermer">✕</button></div>
+    <form class="dlg-body" id="unlockForm">
+      <input type="text" id="uUser" autocomplete="username" hidden>
+      <div class="field"><label for="uCode">Code de l'onglet</label><input type="password" id="uCode" required autocomplete="current-password"></div>
+      <p class="note">Une fois déverrouillé, l'onglet reste modifiable sur cet appareil jusqu'à ce que vous cliquiez sur « Verrouiller ».</p>
+      <p class="form-err" id="unlockErr" hidden></p>
+      <div class="dlg-actions">
+        <button type="button" class="btn" data-close>Annuler</button>
+        <button type="submit" class="btn btn-primary" id="unlockSubmit">🔓 Déverrouiller</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<!-- Détail série -->
+<dialog id="dlgSeries"><div class="dlg-scroll" id="seriesScroll"><div id="seriesBody"></div></div></dialog>
+
+<!-- Réglages -->
+<dialog id="dlgSettings" class="small">
+  <div class="dlg-scroll">
+    <div class="dlg-head"><h2>Réglages</h2><button class="close" data-close aria-label="Fermer">✕</button></div>
+    <div class="dlg-body">
+      <div class="field"><label>Sauvegarde Excel</label>
+        <small>Vos données restent dans ce navigateur. Exportez régulièrement, et importez le fichier pour retrouver votre collection sur un autre appareil.</small>
+        <div class="dlg-actions" style="justify-content:flex-start;margin-top:8px">
+          <button class="btn" id="btnExport">⬇ Exporter en Excel</button>
+          <button class="btn edit-only" id="btnImport">⬆ Importer dans mon onglet</button>
+          <input type="file" id="importFile" accept=".xlsx,.xls" hidden>
+        </div>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <div class="form-grid">
+        <div class="field"><label for="imgFolder">Dossier des couvertures</label><input type="text" id="imgFolder" placeholder="images"></div>
+        <div class="field"><label for="imgExt">Extension</label><input type="text" id="imgExt" placeholder="jpg"></div>
+        <p class="note span2" style="margin:0">Les couvertures sont cherchées sous la forme « dossier/Titre_1.jpg », « Titre_2.jpg »… Un autre nom peut être réglé série par série (✎ Modifier) ou tome par tome (🖼 Image). Sans fichier, la couverture AniList de la série est utilisée.</p>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <div class="field edit-only"><label>Infos en ligne</label>
+        <small>Re-cherche l'auteur, la couverture et le statut au Japon (AniList) pour toutes les séries.</small>
+        <div class="dlg-actions" style="justify-content:flex-start;margin-top:8px"><button class="btn" id="btnRefreshInfo">↻ Mettre à jour les infos</button></div>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+      <div class="field"><label>Onglets</label>
+        <small id="modeInfo"></small>
+        <div class="dlg-actions edit-only" style="justify-content:flex-start;margin-top:8px"><button class="btn btn-danger" id="btnDeleteProfile">🗑 Supprimer mon onglet</button></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+/* ==================================================================
+   CONFIGURATION FIREBASE (base en ligne partagée)
+   Remplacez  null  par la configuration de votre projet Firebase,
+   par exemple :
+   window.FIREBASE_CONFIG = {
+     apiKey: "AIza...",
+     authDomain: "mangatheque-xxxx.firebaseapp.com",
+     projectId: "mangatheque-xxxx",
+     storageBucket: "mangatheque-xxxx.appspot.com",
+     messagingSenderId: "123456789",
+     appId: "1:123456789:web:abc123"
+   };
+   Tant que c'est null, l'appli marche en « mode local » : les onglets
+   restent seulement sur l'appareil où ils sont créés.
+   ================================================================== */
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBt1-0Pt2SIv40GjPU9r4-lURhxPlAaLCk",
+  authDomain: "mangatheque-cf9e4.firebaseapp.com",
+  projectId: "mangatheque-cf9e4",
+  storageBucket: "mangatheque-cf9e4.firebasestorage.app",
+  messagingSenderId: "1045284002180",
+  appId: "1:1045284002180:web:21dbd47e8d9764ea5325d1"
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* =========================================================
+   État et sauvegarde (un onglet = un profil)
+   ========================================================= */
+var OLD_KEY  = "manga-library-v1";            // ancienne appli (même appareil)
+var IMG_KEY  = "mangatheque-imgsettings-v2";
+var VIEW_KEY = "mangatheque-view-profile";
+var PROFILE_COLORS = ["#e0412f","#2f6fd6","#2e8a57","#8e44ad","#d9820f","#d6336c","#138496","#5c5c5c"];
+
+var backend = null, profiles = {}, curId = null, myUid = null, ready = false, authKnown = false;
+var items = [], wishlist = [];
+var imgSettings = { folder:"images", ext:"jpg" };
+var view = "library", filter = "all", query = "", sortMode = "titre";
+var openId = null, editMode = false, selTome = null, renaming = false, confirmClear = false, confirmDelete = false;
+var checking = false, checkProgress = "", autoChecked = false;
+var saveTimer = null, lastLocalSave = "", bannerError = "";
+
+function load(key, def){ try{ var r = localStorage.getItem(key); return r ? JSON.parse(r) : def; }catch(e){ return def; } }
+function store(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+function canEdit(){ return !!curId && curId === myUid && !!profiles[myUid]; }
+function clean(v){ return JSON.parse(JSON.stringify(v, function(k, x){ return k.charAt(0) === "_" ? undefined : x; })); }
+function saveItems(){ persist(); }
+function saveWish(){ persist(); }
+function persist(){
+  if (canEdit()){ profiles[myUid].items = items; profiles[myUid].wishlist = wishlist; }
+  scheduleSave();
+}
+var saveFor = null;
+function scheduleSave(){
+  if (!myUid || !profiles[myUid]) return;
+  if (saveTimer && saveFor !== myUid){ clearTimeout(saveTimer); flushSave(); }
+  saveFor = myUid;
+  if (!saveTimer) saveTimer = setTimeout(flushSave, 500);   // au plus une sauvegarde toutes les 0,5 s
+}
+function flushNow(){ if (saveTimer){ clearTimeout(saveTimer); flushSave(); } }
+function flushSave(){
+  saveTimer = null;
+  var id = saveFor; saveFor = null;
+  var p = profiles[id]; if (!p || !backend || id !== myUid) return;
+  p.updatedAt = nowISO(); lastLocalSave = p.updatedAt;
+  Promise.resolve().then(function(){
+    return backend.save(id, { items:clean(p.items || []), wishlist:clean(p.wishlist || []), lastCheck:p.lastCheck || null, updatedAt:p.updatedAt });
+  }).catch(function(e){ console.error(e); toast("⚠ Sauvegarde impossible : " + errMsg(e)); });
+}
+window.addEventListener("beforeunload", flushNow);
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "hidden") flushNow(); });
+function ownFind(id){ var p = profiles[myUid]; return p ? (p.items || []).find(function(x){ return x.id === id; }) : null; }
+
+function slugify(nom){ return String(nom || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
+function errMsg(e){
+  var c = (e && (e.code || e.message)) || String(e);
+  var map = {
+    "auth/email-already-in-use":"ce prénom est déjà pris", "taken":"ce prénom est déjà pris",
+    "auth/invalid-credential":"code incorrect", "auth/wrong-password":"code incorrect", "auth/invalid-login-credentials":"code incorrect", "bad":"code incorrect",
+    "auth/user-not-found":"onglet introuvable", "auth/weak-password":"code trop court (6 caractères minimum)",
+    "auth/too-many-requests":"trop d'essais, réessayez dans quelques minutes",
+    "auth/network-request-failed":"pas de connexion internet",
+    "auth/operation-not-allowed":"activez « E-mail/Mot de passe » dans Firebase → Authentication",
+    "auth/requires-recent-login":"verrouillez puis déverrouillez votre onglet, puis réessayez",
+    "auth/invalid-email":"prénom invalide (lettres et chiffres)",
+    "permission-denied":"accès refusé par la base (vérifiez les règles Firestore)"
+  };
+  for (var k in map) if (c.indexOf(k) !== -1) return map[k];
+  return c;
+}
+
+/* ---------- Mode local : tout reste sur cet appareil ---------- */
+function makeLocalBackend(){
+  var K = "mangatheque-local-profiles-v1", S = "mangatheque-local-session";
+  var cb = {};
+  function all(){ return load(K, {}); }
+  function emit(){ cb.profiles(all()); }
+  function hash(code){
+    if (window.crypto && crypto.subtle && window.TextEncoder){
+      return crypto.subtle.digest("SHA-256", new TextEncoder().encode("mangatheque:" + code)).then(function(b){
+        return Array.from(new Uint8Array(b)).map(function(x){ return x.toString(16).padStart(2, "0"); }).join("");
+      });
+    }
+    var h = 5381; for (var i=0;i<code.length;i++) h = ((h << 5) + h + code.charCodeAt(i)) >>> 0;
+    return Promise.resolve("djb" + h);
+  }
+  return {
+    mode:"local",
+    init:function(onProfiles, onAuth){
+      cb.profiles = onProfiles; cb.auth = onAuth;
+      emit();
+      var sid = load(S, null); onAuth(sid && all()[sid] ? sid : null);
+    },
+    create:function(nom, code, couleur, data){
+      var slug = slugify(nom), a = all();
+      if (!slug) return Promise.reject({ code:"auth/invalid-email" });
+      if (Object.keys(a).some(function(k){ return a[k].slug === slug; })) return Promise.reject({ code:"taken" });
+      return hash(code).then(function(h){
+        var id = uid(); a[id] = Object.assign({ nom:nom, slug:slug, couleur:couleur, codeHash:h }, data);
+        store(K, a); store(S, id);
+        return id;
+      });
+    },
+    unlock:function(profile, code){
+      return hash(code).then(function(h){
+        var a = all(); if (!a[profile.id] || a[profile.id].codeHash !== h) throw { code:"bad" };
+        store(S, profile.id); cb.auth(profile.id);
+      });
+    },
+    lock:function(){ try{ localStorage.removeItem(S); }catch(e){} cb.auth(null); return Promise.resolve(); },
+    save:function(id, data){ var a = all(); if (!a[id]) return; Object.assign(a[id], data); store(K, a); },
+    remove:function(id){ var a = all(); delete a[id]; store(K, a); try{ localStorage.removeItem(S); }catch(e){} emit(); cb.auth(null); return Promise.resolve(); },
+    afterCreate:function(id){ emit(); cb.auth(id); }
+  };
+}
+
+/* ---------- Mode en ligne : Firebase (Authentication + Firestore) ---------- */
+function makeFirebaseBackend(cfg){
+  var V = "10.12.2", base = "https://www.gstatic.com/firebasejs/" + V + "/";
+  return Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]).then(function(m){
+    var A = m[0], AU = m[1], F = m[2];
+    var app = A.initializeApp(cfg), auth = AU.getAuth(app), db = F.getFirestore(app);
+    function email(slug){ return slug + "@mangatheque.app"; }
+    return {
+      mode:"cloud",
+      init:function(onProfiles, onAuth){
+        F.onSnapshot(F.collection(db, "profils"), function(snap){
+          var o = {}; snap.forEach(function(d){ o[d.id] = d.data(); });
+          bannerError = ""; onProfiles(o);
+        }, function(err){ console.error(err); bannerError = "Impossible de lire la base : " + errMsg(err); ready = true; renderAll(); });
+        AU.onAuthStateChanged(auth, function(u){ onAuth(u ? u.uid : null); });
+      },
+      create:function(nom, code, couleur, data){
+        var slug = slugify(nom);
+        if (!slug) return Promise.reject({ code:"auth/invalid-email" });
+        return AU.createUserWithEmailAndPassword(auth, email(slug), code).then(function(cred){
+          var id = cred.user.uid;
+          return F.setDoc(F.doc(db, "profils", id), clean(Object.assign({ nom:nom, slug:slug, couleur:couleur }, data))).then(function(){ return id; });
+        });
+      },
+      unlock:function(profile, code){ return AU.signInWithEmailAndPassword(auth, email(profile.slug), code); },
+      lock:function(){ return AU.signOut(auth); },
+      save:function(id, data){ return F.setDoc(F.doc(db, "profils", id), data, { merge:true }); },
+      remove:function(id){ return F.deleteDoc(F.doc(db, "profils", id)).then(function(){ return AU.deleteUser(auth.currentUser); }); },
+      afterCreate:function(){}
+    };
+  });
+}
+
+/* ---------- Réception des données ---------- */
+function normalizeProfile(p, id){
+  p.id = id;
+  p.items = (Array.isArray(p.items) ? p.items : []).map(normalizeItem);
+  p.wishlist = Array.isArray(p.wishlist) ? p.wishlist : [];
+  return p;
+}
+function onProfiles(remote){
+  Object.keys(remote).forEach(function(id){
+    var local = profiles[id], r = remote[id];
+    // Notre propre onglet : on garde la version locale si on vient de la modifier
+    if (local && local._loaded && id === myUid && (saveTimer || (r.updatedAt || "") <= (lastLocalSave || ""))) return;
+    profiles[id] = normalizeProfile(r, id); profiles[id]._loaded = true;
+  });
+  Object.keys(profiles).forEach(function(id){ if (!remote[id]) delete profiles[id]; });
+  ready = true;
+  if (!curId || !profiles[curId]) curId = defaultProfile();
+  bindCurrent(); renderAll(); maybeAutoCheck();
+}
+function onAuth(id){
+  var changed = id !== myUid;
+  myUid = id; authKnown = true;
+  if (changed && id){ curId = id; lastLocalSave = ""; }
+  if (!curId || !profiles[curId]) curId = defaultProfile();
+  bindCurrent(); renderAll(); maybeAutoCheck();
+}
+function defaultProfile(){
+  var saved = load(VIEW_KEY, null);
+  if (saved && profiles[saved]) return saved;
+  if (myUid && profiles[myUid]) return myUid;
+  var ids = sortedProfileIds(); return ids[0] || null;
+}
+function sortedProfileIds(){ return Object.keys(profiles).sort(function(a,b){ return (profiles[a].nom || "").localeCompare(profiles[b].nom || "", "fr", { sensitivity:"base" }); }); }
+function bindCurrent(){
+  var p = profiles[curId];
+  items = p ? p.items : []; wishlist = p ? p.wishlist : [];
+  document.body.classList.toggle("ro", !canEdit());
+  if (curId) store(VIEW_KEY, curId);
+}
+function selectProfile(id){
+  if (id === curId) return;
+  curId = id; if (openId) $("dlgSeries").close();
+  bindCurrent(); renderAll();
+}
+function maybeAutoCheck(){
+  if (autoChecked || !ready || !authKnown || !myUid || !profiles[myUid]) return;
+  var p = profiles[myUid]; if (!p.items.length) return;
+  autoChecked = true;
+  if (!p.lastCheck || Date.now() - new Date(p.lastCheck).getTime() > 20 * 3600 * 1000) setTimeout(function(){ checkAll(true); }, 1500);
+}
+
+/* ---------- utilitaires ---------- */
+function uid(){ return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "id-" + Date.now() + "-" + Math.random().toString(16).slice(2); }
+function nowISO(){ return new Date().toISOString(); }
+function todayISO(){ var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function $(id){ return document.getElementById(id); }
+function toast(msg){ var t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(function(){ t.classList.remove("show"); }, 2800); }
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+function rangeArray(n){ var a = []; for (var i=1;i<=n;i++) a.push(i); return a; }
+function byNum(a,b){ return a-b; }
+function find(id){ return items.find(function(x){ return x.id === id; }); }
+
+function ownedOf(it){ return Array.isArray(it.owned) ? it.owned : []; }
+function ownedMain(it){ return ownedOf(it).filter(function(n){ return n !== 0; }); }
+function maxOwned(it){ var o = ownedMain(it); return o.length ? Math.max.apply(null, o) : 0; }
+function displayCount(it){ return Math.max(Number(it.tomesTotal) || 0, maxOwned(it)); }
+function rangeString(list){
+  if (!list || !list.length) return "";
+  var s = list.slice().sort(byNum), parts = [], start = s[0], prev = s[0];
+  for (var i=1;i<=s.length;i++){
+    var c = s[i];
+    if (c === prev + 1){ prev = c; continue; }
+    parts.push(start === prev ? String(start) : start + "-" + prev);
+    start = c; prev = c;
+  }
+  return parts.join(", ");
+}
+function parseRange(str){
+  str = String(str == null ? "" : str).trim();
+  if (!str) return [];
+  if (/^\d+$/.test(str)) return rangeArray(parseInt(str,10));
+  var out = new Set();
+  str.split(/[,;]/).forEach(function(p){
+    p = p.trim(); if (!p) return;
+    var m = p.match(/^(\d+)\s*[-à]\s*(\d+)$/);
+    if (m){ var a = +m[1], b = +m[2]; if (a > b){ var t=a; a=b; b=t; } for (var i=a;i<=b;i++) out.add(i); }
+    else if (/^\d+$/.test(p)) out.add(+p);
+  });
+  return Array.from(out).sort(byNum);
+}
+function isComplete(it){
+  var total = Number(it.tomesTotal) || 0; if (!total) return false;
+  var o = ownedMain(it);
+  for (var i=1;i<=total;i++) if (o.indexOf(i) === -1) return false;
+  return true;
+}
+function statutOf(it){ return isComplete(it) ? "complete" : "encours"; }
+function missingOf(it){
+  var o = new Set(ownedOf(it)), miss = [];
+  for (var n=1;n<=displayCount(it);n++) if (!o.has(n)) miss.push(n);
+  return miss;
+}
+function frDate(iso, opts){
+  if (!iso) return "";
+  var d = new Date(iso.length === 10 ? iso + "T12:00:00" : iso);
+  if (isNaN(d)) return "";
+  return d.toLocaleDateString("fr-FR", opts || { day:"numeric", month:"short", year:"numeric" });
+}
+function relDate(rel){ return rel.date ? frDate(rel.date) : (rel.year ? String(rel.year) : ""); }
+
+/* ---------- couleurs ---------- */
+function hashColor(title){
+  var h = 0, s = String(title || "");
+  for (var i=0;i<s.length;i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return "hsl(" + (h % 360) + " 62% 48%)";
+}
+function colorOf(it){ return it.themeColor || (it.anilist && it.anilist.color) || hashColor(it.titre); }
+
+/* ---------- couvertures ---------- */
+function folderPrefix(){ var f = (imgSettings.folder || "").trim(); if (f && f.slice(-1) !== "/") f += "/"; return f; }
+function coverFile(it, n){
+  var o = it.coverOverrides && it.coverOverrides[n]; if (o) return o;
+  var ext = (imgSettings.ext || "jpg").replace(/^\./, "") || "jpg";
+  return (it.coverPrefix || it.titre || "").trim() + "_" + n + "." + ext;
+}
+function imgSrc(it, n){ return encodeURI(folderPrefix() + coverFile(it, n)).replace(/#/g, "%23"); }
+function seriesCoverSources(it){
+  var list = [], n = maxOwned(it) || 1;
+  list.push(imgSrc(it, n));
+  if (n !== 1) list.push(imgSrc(it, 1));
+  if (it.fallbackImage) list.push(encodeURI(folderPrefix() + it.fallbackImage));
+  if (it.anilist && it.anilist.cover) list.push(it.anilist.cover);
+  return list;
+}
+function coverHtml(it){
+  var src = seriesCoverSources(it);
+  var initials = esc((it.titre || "?").trim().charAt(0).toUpperCase());
+  return '<div class="cover">' + initials +
+    '<img alt="" loading="lazy" src="' + esc(src[0]) + '" data-alt="' + esc(src.slice(1).join("|")) + '" onerror="window.__nextCover(this)"></div>';
+}
+window.__nextCover = function(img){
+  var rest = (img.getAttribute("data-alt") || "").split("|").filter(Boolean);
+  if (!rest.length){ img.remove(); return; }
+  img.setAttribute("data-alt", rest.slice(1).join("|"));
+  img.src = rest[0];
+};
+
+/* =========================================================
+   Données
+   ========================================================= */
+function normalizeItem(it){
+  if (!Array.isArray(it.owned)) it.owned = it.tomesPossedes ? rangeArray(Number(it.tomesPossedes)) : [];
+  if (!it.coverOverrides || typeof it.coverOverrides !== "object") it.coverOverrides = {};
+  if (it.readMark === undefined) it.readMark = null;
+  if (it.hasZero === undefined) it.hasZero = it.owned.indexOf(0) !== -1;
+  ["auteur","coverPrefix","notes","themeColor","fallbackImage","bnfTitle"].forEach(function(k){ if (it[k] == null) it[k] = ""; });
+  if (!it.createdAt) it.createdAt = nowISO();
+  it.statut = statutOf(it);
+  return it;
+}
+function addItem(data){
+  var it = normalizeItem(Object.assign({ id:uid(), titre:"", tomesTotal:null, owned:[], createdAt:nowISO(), updatedAt:nowISO() }, data));
+  if (it.owned.indexOf(0) !== -1) it.hasZero = true;
+  items.push(it); saveItems(); renderAll();
+  return it;
+}
+function patch(id, p, silent){
+  var it = find(id); if (!it) return;
+  Object.assign(it, p);
+  if (!silent) it.updatedAt = nowISO();
+  if (ownedOf(it).indexOf(0) !== -1) it.hasZero = true;
+  it.statut = statutOf(it);
+  saveItems(); renderAll();
+}
+function setOwned(id, n, flag){
+  var it = find(id); if (!it) return;
+  var s = new Set(ownedOf(it)); if (flag) s.add(n); else s.delete(n);
+  var p = { owned:Array.from(s).sort(byNum) };
+  if (flag && it.tomesTotal && n > it.tomesTotal) p.tomesTotal = n;
+  patch(id, p);
+}
+function addNextOwned(id){
+  var it = find(id); if (!it) return;
+  var miss = missingOf(it), n = miss.length ? miss[0] : displayCount(it) + 1;
+  setOwned(id, n, true);
+  toast("« " + it.titre + " » : tome " + n + " ajouté ✓");
+}
+function deleteSlot(id, n){
+  var it = find(id); if (!it) return;
+  if (n === 0){
+    var ov0 = Object.assign({}, it.coverOverrides); delete ov0[0];
+    patch(id, { hasZero:false, owned:ownedOf(it).filter(function(x){ return x !== 0; }), coverOverrides:ov0, readMark: it.readMark === 0 ? null : it.readMark });
+    return;
+  }
+  var owned = ownedOf(it).filter(function(x){ return x !== n; }).map(function(x){ return x > n ? x - 1 : x; }).sort(byNum);
+  var ov = {};
+  Object.keys(it.coverOverrides || {}).forEach(function(k){ var num = +k; if (num === n) return; ov[num > n ? num - 1 : num] = it.coverOverrides[k]; });
+  var p = { owned:owned, coverOverrides:ov };
+  if (it.tomesTotal) p.tomesTotal = Math.max(0, it.tomesTotal - 1);
+  if (it.readMark){ if (it.readMark === n) p.readMark = null; else if (it.readMark > n) p.readMark = it.readMark - 1; }
+  patch(id, p);
+}
+
+/* =========================================================
+   Recherche en ligne : BnF (sorties FR) + AniList (infos)
+   ========================================================= */
+function normTitle(s){ return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ""); }
+function volNum(s){
+  s = String(s || "").trim();
+  var m = s.match(/^(?:t(?:ome)?|vol(?:ume)?|n[o°]?|#)?\.?\s*0*(\d{1,3})$/i);
+  return m ? +m[1] : null;
+}
+function bnfLook(series){
+  var y = new Date().getFullYear();
+  var words = String(series).replace(/["()]/g, " ").replace(/\s+/g, " ").trim();
+  var q = 'bib.title all "' + words + '" and bib.date any "' + [y-2, y-1, y, y+1].join(" ") + '"';
+  var url = "https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query=" + encodeURIComponent(q) + "&recordSchema=intermarcxchange&maximumRecords=100";
+  return fetch(url).then(function(r){ if (!r.ok) throw new Error("BnF " + r.status); return r.text(); }).then(function(txt){
+    var doc = new DOMParser().parseFromString(txt, "application/xml");
+    var recs = Array.prototype.filter.call(doc.getElementsByTagNameNS("*", "record"), function(r){ return r.getAttribute("format"); });
+    var target = normTitle(series), best = {};
+    recs.forEach(function(r){
+      var F = {};
+      Array.prototype.forEach.call(r.getElementsByTagNameNS("*", "datafield"), function(d){
+        var o = {};
+        Array.prototype.forEach.call(d.getElementsByTagNameNS("*", "subfield"), function(s){ var c = s.getAttribute("code"); if (!(c in o)) o[c] = s.textContent; });
+        (F[d.getAttribute("tag")] = F[d.getAttribute("tag")] || []).push(o);
+      });
+      function g(tag, code){ return (F[tag] || []).map(function(o){ return o[code]; }).filter(Boolean); }
+      if ((F["250"] || []).length) return;                       // coffrets, collectors…
+      var lang = g("041", "a"); if (lang.length && lang.indexOf("fre") === -1) return;
+      var c = [];
+      (F["460"] || []).forEach(function(o){ c.push([o.t, o.v]); });
+      (F["142"] || []).forEach(function(o){ c.push([o.a, o.u || o.h]); });
+      (F["145"] || []).concat(F["245"] || []).forEach(function(o){
+        c.push([o.a, o.h]);
+        if (o.e) c.push([o.a + " " + o.e, o.h]);
+        if (o.i) c.push([o.i, o.h]);
+        var m = (o.i || "").match(/^(.*?)[\s\-–,.:]+(?:t(?:ome)?\.?|vol\.?)?\s*(\d{1,3})$/i); if (m) c.push([m[1], m[2]]);
+        var m2 = (o.a || "").match(/^(.*?)[\s\-–,.:]+(?:t(?:ome)?\.?\s*)?(\d{1,3})$/i); if (m2 && !o.h) c.push([m2[1], m2[2]]);
+      });
+      var n = null;
+      for (var i=0;i<c.length;i++){ if (c[i][0] && normTitle(c[i][0]) === target && volNum(c[i][1]) != null){ n = volNum(c[i][1]); break; } }
+      if (n == null) return;
+      var dl = (g("938", "d")[0] || "").match(/(\d\d)\/(\d\d)\/(\d{4})/);
+      var yr = (g("260", "d")[0] || "").match(/\d{4}/);
+      var rec = { n:n, date: dl ? dl[3] + "-" + dl[2] + "-" + dl[1] : null, year: yr ? +yr[0] : null, ed:(g("260", "c")[0] || "").replace(/^\[|\]$/g, "") };
+      var b = best[n];
+      if (!b || (!b.date && rec.date) || (b.date && rec.date && rec.date < b.date)) best[n] = rec;
+    });
+    return Object.keys(best).map(function(k){ return best[k]; }).sort(function(a,b){ return b.n - a.n; });
+  });
+}
+function checkRelease(it){
+  return bnfLook(it.bnfTitle || it.titre).then(function(list){
+    var today = todayISO(), y = new Date().getFullYear();
+    var released = list.filter(function(x){ return x.date ? x.date <= today : (x.year || 0) <= y; });
+    var upcoming = list.filter(function(x){ return x.date ? x.date > today : (x.year || 0) > y; });
+    var latest = released.sort(function(a,b){ return b.n - a.n; })[0] || null;
+    upcoming = upcoming.filter(function(u){ return !latest || u.n > latest.n; }).sort(function(a,b){ return a.n - b.n; });
+    var cur = ownFind(it.id); if (!cur) return;
+    cur.release = { latest:latest, upcoming:upcoming, found:list.length > 0, checkedAt:nowISO() };
+    scheduleSave();
+  });
+}
+function anilistLook(title){
+  var q = 'query($s:String){Page(perPage:5){media(search:$s,type:MANGA){id format title{romaji english} volumes status coverImage{large color} staff(perPage:4){edges{role node{name{full}}}}}}}';
+  return fetch("https://graphql.anilist.co", { method:"POST", headers:{ "Content-Type":"application/json", "Accept":"application/json" }, body:JSON.stringify({ query:q, variables:{ s:title } }) })
+    .then(function(r){ if (!r.ok) throw new Error("AniList " + r.status); return r.json(); })
+    .then(function(j){
+      var list = (j.data && j.data.Page && j.data.Page.media) || [];
+      var m = list.find(function(x){ return x.format === "MANGA"; }) || list[0];
+      if (!m) return { none:true };
+      var edges = (m.staff && m.staff.edges) || [];
+      var story = edges.find(function(e){ return /story/i.test(e.role); }) || edges[0];
+      return { id:m.id, cover:m.coverImage && m.coverImage.large, color:m.coverImage && m.coverImage.color,
+               status:m.status, volumes:m.volumes, author: story ? story.node.name.full : "", name:(m.title.english || m.title.romaji) };
+    });
+}
+function fetchInfo(it){
+  return anilistLook(it.titre).then(function(info){
+    var cur = ownFind(it.id); if (!cur) return;
+    cur.anilist = info;
+    if (!cur.auteur && info.author) cur.auteur = info.author;
+    scheduleSave();
+  });
+}
+function lookupNew(it){
+  Promise.allSettled([fetchInfo(it), checkRelease(it)]).then(function(){ renderAll(); var c = ownFind(it.id); if (c && c.release && c.release.latest) toast("« " + c.titre + " » : tome " + c.release.latest.n + " paru en France"); });
+}
+async function checkAll(silent){
+  var own = profiles[myUid];
+  if (checking || !own || !own.items.length) return;
+  checking = true;
+  var list = own.items.slice(), fails = 0;
+  for (var i=0;i<list.length;i++){
+    if (profiles[myUid] !== own) break;          // onglet verrouillé ou changé entre-temps
+    checkProgress = (i+1) + " / " + list.length;
+    if (view === "releases") renderReleases();
+    try{ await checkRelease(list[i]); }catch(e){ fails++; }
+    if (!list[i].anilist){ try{ await fetchInfo(list[i]); }catch(e){} }
+    await sleep(250);
+  }
+  checking = false; checkProgress = "";
+  if (profiles[myUid] === own){ own.lastCheck = nowISO(); scheduleSave(); }
+  renderAll();
+  if (!silent) toast(fails ? ("Vérification terminée (" + fails + " erreur(s), réessayez plus tard)") : "Sorties à jour ✓");
+}
+function newVolumes(it){
+  var r = it.release;
+  if (!r || !r.latest) return 0;
+  return Math.max(0, r.latest.n - displayCount(it));
+}
+function nextUpcoming(it){ var r = it.release; return (r && r.upcoming && r.upcoming[0]) || null; }
+
+/* =========================================================
+   Affichage
+   ========================================================= */
+function renderAll(){
+  renderProfiles(); renderStats(); renderLibrary();
+  if (view === "releases") renderReleases();
+  if (view === "missing") renderMissing();
+  if (view === "wish") renderWish();
+  if (openId && $("dlgSeries").open) renderSeries();
+  var nNew = items.filter(function(it){ return newVolumes(it) > 0; }).length;
+  var b = $("cntNew"); b.hidden = !nNew; b.textContent = nNew;
+}
+function renderProfiles(){
+  var ids = sortedProfileIds();
+  $("profiles").innerHTML = ids.map(function(id){
+    var p = profiles[id];
+    return '<button class="prof" data-prof="' + id + '" aria-pressed="' + (id === curId) + '" style="--pc:' + esc(p.couleur || "#e0412f") + '">' +
+      '<span class="av">' + esc((p.nom || "?").charAt(0).toUpperCase()) + '</span>' + esc(p.nom) +
+      '<span class="lk" title="' + (id === myUid ? "Déverrouillé sur cet appareil" : "Verrouillé") + '">' + (id === myUid ? "🔓" : "🔒") + '</span></button>';
+  }).join("") + '<button class="prof add" id="btnNewProfile">＋ Nouvel onglet</button>';
+  var p = profiles[curId];
+  $("who").textContent = !ready ? "Chargement…" : (p ? "Bibliothèque de " + p.nom + (canEdit() ? "" : " · lecture seule") : "Créez votre onglet pour commencer");
+  $("btnLock").hidden = !myUid;
+  if (myUid && profiles[myUid]) $("btnLock").textContent = "🔒 Verrouiller " + profiles[myUid].nom;
+  var b = "";
+  if (bannerError) b = '<div class="banner err">⚠ ' + esc(bannerError) + '</div>';
+  else if (ready && p && !canEdit()) b = '<div class="banner"><span>👀 Vous regardez l\'onglet de <b>' + esc(p.nom) + '</b> (lecture seule).</span><button class="btn btn-sm" id="btnUnlock">🔑 C\'est moi, déverrouiller</button></div>';
+  $("banner").innerHTML = b;
+  $("viewTabs").hidden = !p;
+  ["library","releases","missing","wish"].forEach(function(v){ $("view-" + v).hidden = !p || v !== view; });
+  $("fab").hidden = !p || view !== "library";
+  if (ready && !ids.length && !bannerError){
+    $("emptyLib").innerHTML = ""; 
+  }
+  var e = $("noProfile");
+  if (!e){ e = document.createElement("div"); e.id = "noProfile"; $("viewTabs").after(e); }
+  e.innerHTML = (ready && !p && !bannerError) ? '<div class="empty"><div class="big">蔵</div><h2>Bienvenue !</h2><p>Chacun a son onglet avec ses mangas.<br>Créez le vôtre avec « ＋ Nouvel onglet ».</p><p><button class="btn btn-primary" id="btnNewProfile2">＋ Créer mon onglet</button></p></div>' : "";
+}
+function renderStats(){
+  $("stSeries").textContent = items.length;
+  $("stTomes").textContent = items.reduce(function(s, x){ return s + ownedOf(x).length; }, 0);
+  $("stDone").textContent = items.filter(function(x){ return x.statut === "complete"; }).length;
+}
+function tagsHtml(it, full){
+  var t = [];
+  if (it.statut === "complete") t.push('<span class="tag ok">✓ Complète</span>');
+  var nv = newVolumes(it);
+  if (nv > 0) t.push('<span class="tag new">★ ' + (nv > 1 ? nv + " nouveaux tomes" : "Tome " + it.release.latest.n + " sorti") + '</span>');
+  var up = nextUpcoming(it);
+  if (up) t.push('<span class="tag soon">🗓 T' + up.n + (up.date ? " le " + frDate(up.date, { day:"numeric", month:"short" }) : " en " + up.year) + '</span>');
+  if (it.readMark) t.push('<span class="tag read">🔖 Lu jusqu\'au ' + it.readMark + '</span>');
+  if (full && it.anilist && it.anilist.status) t.push('<span class="tag">Japon : ' + ({ FINISHED:"terminé", RELEASING:"en cours", HIATUS:"en pause", CANCELLED:"arrêté", NOT_YET_RELEASED:"à venir" }[it.anilist.status] || it.anilist.status) + (it.anilist.volumes ? " · " + it.anilist.volumes + " tomes" : "") + '</span>');
+  return t.join("");
+}
+function countText(it){
+  var poss = ownedMain(it).length, total = Number(it.tomesTotal) || 0;
+  return total ? poss + " / " + total : poss + " tome" + (poss > 1 ? "s" : "") + " · total ?";
+}
+function pctOf(it){
+  var poss = ownedMain(it).length, total = Number(it.tomesTotal) || 0;
+  if (total) return Math.min(100, Math.round(poss / total * 100));
+  var known = Math.max(displayCount(it), it.release && it.release.latest ? it.release.latest.n : 0);
+  return known ? Math.round(poss / known * 100) : 0;
+}
+function cardHtml(it){
+  return '<article class="card" data-id="' + it.id + '" style="--c:' + esc(colorOf(it)) + '" tabindex="0">' +
+    coverHtml(it) +
+    '<div class="info">' +
+      '<h3>' + esc(it.titre) + '</h3>' +
+      (it.auteur ? '<div class="author">' + esc(it.auteur) + '</div>' : '') +
+      '<div class="bar"><span style="width:' + pctOf(it) + '%"></span></div>' +
+      '<div class="meta"><span class="count">' + countText(it) + '</span></div>' +
+      '<div class="tags">' + tagsHtml(it) + '</div>' +
+    '</div>' +
+    (canEdit() ? '<button class="quick" data-quick title="J\'ai le tome suivant" aria-label="Ajouter le tome suivant">+1</button>' : '') +
+  '</article>';
+}
+function filtered(){
+  var list = items.slice();
+  if (filter === "encours" || filter === "complete") list = list.filter(function(x){ return x.statut === filter; });
+  if (filter === "new") list = list.filter(function(x){ return newVolumes(x) > 0 || nextUpcoming(x); });
+  if (query){
+    var q = normTitle(query);
+    list = list.filter(function(x){ return normTitle(x.titre).indexOf(q) !== -1 || normTitle(x.auteur).indexOf(q) !== -1; });
+  }
+  var byTitle = function(a,b){ return (a.titre || "").localeCompare(b.titre || "", "fr", { sensitivity:"base" }); };
+  if (sortMode === "titre") list.sort(byTitle);
+  if (sortMode === "recent") list.sort(function(a,b){ return (b.createdAt || "").localeCompare(a.createdAt || ""); });
+  if (sortMode === "progres") list.sort(function(a,b){ return pctOf(b) - pctOf(a) || byTitle(a,b); });
+  if (sortMode === "sortie") list.sort(function(a,b){
+    var ua = nextUpcoming(a), ub = nextUpcoming(b);
+    var ka = ua ? (ua.date || ua.year + "-12-31") : "9999", kb = ub ? (ub.date || ub.year + "-12-31") : "9999";
+    return ka.localeCompare(kb) || byTitle(a,b);
+  });
+  return list;
+}
+function renderLibrary(){
+  var list = filtered();
+  $("grid").innerHTML = list.map(cardHtml).join("");
+  var e = $("emptyLib");
+  if (!items.length){
+    e.innerHTML = canEdit() ? '<div class="empty"><div class="big">巻</div><h2>Votre étagère est vide</h2><p>Ajoutez une première série avec le bouton « ＋ Ajouter une série »,<br>ou importez votre ancien fichier Excel depuis les réglages ⚙.</p></div>'
+                            : '<div class="empty"><div class="big">巻</div><h2>Étagère vide</h2><p>Cette personne n\'a pas encore ajouté de séries.</p></div>';
+  } else if (!list.length){
+    e.innerHTML = '<div class="empty"><p>Aucune série ne correspond.</p></div>';
+  } else e.innerHTML = "";
+}
+
+/* ---------- Sorties ---------- */
+function miniCover(it){ return '<div class="cover mini" style="--c:' + esc(colorOf(it)) + '">' + coverHtml(it).replace(/^<div class="cover">/, "").replace(/<\/div>$/, "") + '</div>'; }
+function dateBox(rel){
+  if (rel.date){ var d = new Date(rel.date + "T12:00:00"); return '<div class="date-box"><b>' + d.getDate() + '</b><span>' + d.toLocaleDateString("fr-FR", { month:"short" }).replace(".", "") + '</span></div>'; }
+  return '<div class="date-box"><b style="font-size:14px">' + (rel.year || "?") + '</b><span>année</span></div>';
+}
+function renderReleases(){
+  var lc = $("lastCheck");
+  var lcv = (profiles[curId] || {}).lastCheck;
+  lc.innerHTML = (checking && canEdit()) ? '<span class="spin"></span> Vérification… ' + checkProgress
+    : (lcv ? "Dernière vérification : " + frDate(lcv, { day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" }) : "Jamais vérifié" + (canEdit() ? " — cliquez sur « Vérifier »" : ""));
+  $("btnCheckAll").disabled = checking;
+  var body = $("releasesBody");
+  if (!items.length){ body.innerHTML = '<div class="empty"><p>Ajoutez des séries pour suivre leurs sorties.</p></div>'; return; }
+
+  var up = [], fresh = [], recent = [], notFound = [];
+  items.forEach(function(it){
+    var r = it.release;
+    if (!r){ return; }
+    if (!r.found){ notFound.push(it); return; }
+    (r.upcoming || []).forEach(function(u){ up.push({ it:it, r:u }); });
+    if (newVolumes(it) > 0) fresh.push(it);
+    if (r.latest) recent.push({ it:it, r:r.latest });
+  });
+  up.sort(function(a,b){ return (a.r.date || a.r.year + "-12-31").localeCompare(b.r.date || b.r.year + "-12-31"); });
+  recent.sort(function(a,b){ return (b.r.date || b.r.year + "-00").localeCompare(a.r.date || a.r.year + "-00"); });
+
+  var h = "";
+  h += '<div class="panel"><div class="panel-head"><div><h2>★ Nouveaux tomes à récupérer</h2><p class="sub">Sortis en France, mais pas encore dans votre suivi.</p></div></div>';
+  h += fresh.length ? '<ul class="rows">' + fresh.map(function(it){
+    var from = displayCount(it) + 1, to = it.release.latest.n;
+    return '<li>' + miniCover(it) + '<div class="grow"><div class="t" data-open="' + it.id + '">' + esc(it.titre) + '</div><div class="s">' +
+      (from === to ? "Tome " + to : "Tomes " + from + " à " + to) + ' · ' + esc(it.release.latest.ed) + ' · ' + relDate(it.release.latest) + '</div></div>' +
+      '<button class="btn btn-sm edit-only" data-track="' + it.id + '" title="Ajoute ces tomes au suivi, comme manquants">+ Suivre</button></li>';
+  }).join("") + '</ul>' : '<p class="hint">Rien de nouveau : vous êtes à jour 👌</p>';
+  h += '</div>';
+
+  h += '<div class="panel"><div class="panel-head"><div><h2>🗓 À paraître</h2><p class="sub">Tomes annoncés à la BnF, pas encore en librairie.</p></div></div>';
+  h += up.length ? '<ul class="rows">' + up.map(function(x){
+    return '<li>' + dateBox(x.r) + '<div class="grow"><div class="t" data-open="' + x.it.id + '">' + esc(x.it.titre) + ' — tome ' + x.r.n + '</div><div class="s">' +
+      esc(x.r.ed) + (x.r.date ? " · " + frDate(x.r.date, { weekday:"long", day:"numeric", month:"long", year:"numeric" }) : " · courant " + x.r.year) + '</div></div></li>';
+  }).join("") + '</ul>' : '<p class="hint">Aucune sortie annoncée pour l\'instant.</p>';
+  h += '</div>';
+
+  h += '<div class="panel"><div class="panel-head"><div><h2>Derniers tomes parus</h2><p class="sub">Le dernier tome sorti en France pour chaque série.</p></div></div>';
+  h += recent.length ? '<ul class="rows">' + recent.map(function(x){
+    var have = ownedOf(x.it).indexOf(x.r.n) !== -1;
+    return '<li>' + miniCover(x.it) + '<div class="grow"><div class="t" data-open="' + x.it.id + '">' + esc(x.it.titre) + '</div><div class="s">Tome ' + x.r.n + ' · ' + esc(x.r.ed) + ' · ' + relDate(x.r) + '</div></div>' +
+      (have ? '<span class="tag ok">✓ Possédé</span>' : '<span class="tag">Pas encore</span>') + '</li>';
+  }).join("") + '</ul>' : '<p class="hint">Lancez une vérification pour remplir cette liste.</p>';
+  h += '</div>';
+
+  if (notFound.length){
+    h += '<div class="panel"><div class="panel-head"><div><h2>Pas de sortie récente trouvée</h2><p class="sub">Série terminée en France, ou titre différent à la BnF : réglez le « Titre pour la recherche des sorties » dans ✎ Modifier.</p></div></div><ul class="rows">' +
+      notFound.map(function(it){ return '<li>' + miniCover(it) + '<div class="grow"><div class="t" data-open="' + it.id + '">' + esc(it.titre) + '</div><div class="s">Recherché : « ' + esc(it.bnfTitle || it.titre) + ' »</div></div></li>'; }).join("") + '</ul></div>';
+  }
+  body.innerHTML = h;
+}
+
+/* ---------- Manquants ---------- */
+function renderMissing(){
+  var list = items.filter(function(it){ return missingOf(it).length || (newVolumes(it) > 0); })
+    .sort(function(a,b){ return (a.titre || "").localeCompare(b.titre || "", "fr", { sensitivity:"base" }); });
+  var body = $("missingBody");
+  if (!items.length){ body.innerHTML = '<div class="empty"><p>Ajoutez des séries pour voir ce qu\'il vous manque.</p></div>'; return; }
+  if (!list.length){ body.innerHTML = '<div class="empty"><div class="big">✓</div><h2>Rien ne manque</h2><p>Toutes vos séries suivies sont à jour.</p></div>'; return; }
+  var total = 0;
+  var rows = list.map(function(it){
+    var miss = missingOf(it), extra = newVolumes(it);
+    var extraTxt = extra > 0 ? (extra === 1 ? "tome " + it.release.latest.n + " (nouveau)" : "tomes " + (displayCount(it)+1) + "-" + it.release.latest.n + " (nouveaux)") : "";
+    total += miss.length + extra;
+    return '<li>' + miniCover(it) + '<div class="grow"><div class="t" data-open="' + it.id + '">' + esc(it.titre) + '</div>' +
+      '<div class="s">' + (miss.length ? "Tome" + (miss.length > 1 ? "s " : " ") + rangeString(miss) : "") + (miss.length && extraTxt ? " + " : "") + extraTxt + '</div></div>' +
+      '<span class="tag new">' + (miss.length + extra) + '</span></li>';
+  }).join("");
+  body.innerHTML = '<div class="panel"><div class="panel-head"><div><h2>Ce qu\'il vous manque</h2><p class="sub">' + total + ' tome' + (total > 1 ? "s" : "") + ' dans ' + list.length + ' série' + (list.length > 1 ? "s" : "") + '</p></div>' +
+    '<button class="btn btn-sm" id="btnCopyMissing">📋 Copier la liste</button></div><ul class="rows">' + rows + '</ul></div>';
+}
+function missingText(){
+  return items.filter(function(it){ return missingOf(it).length || newVolumes(it) > 0; }).map(function(it){
+    var miss = missingOf(it); var extra = newVolumes(it);
+    var parts = []; if (miss.length) parts.push(rangeString(miss));
+    if (extra > 0) parts.push((displayCount(it)+1) + (extra > 1 ? "-" + it.release.latest.n : ""));
+    return "• " + it.titre + " : tome(s) " + parts.join(", ");
+  }).join("\n");
+}
+
+/* ---------- Souhaits ---------- */
+function renderWish(){
+  var ul = $("wishList");
+  if (!wishlist.length){ ul.innerHTML = '<li><span class="hint" style="margin:0">La liste de souhaits est vide.</span></li>'; return; }
+  ul.innerHTML = wishlist.slice().sort(function(a,b){ return a.titre.localeCompare(b.titre, "fr", { sensitivity:"base" }); }).map(function(w){
+    return '<li data-wid="' + w.id + '"><div class="grow"><div class="t" style="cursor:default">' + esc(w.titre) + '</div>' + (w.note ? '<div class="s">' + esc(w.note) + '</div>' : '') + '</div>' +
+      '<button class="btn btn-sm edit-only" data-wish="shelf">→ Bibliothèque</button><button class="btn btn-sm btn-ghost btn-danger edit-only" data-wish="del" aria-label="Retirer">🗑</button></li>';
+  }).join("");
+}
+
+/* ---------- Fiche série ---------- */
+function openSeries(id){
+  openId = id; editMode = false; selTome = null; renaming = false; confirmClear = false; confirmDelete = false;
+  renderSeries();
+  var d = $("dlgSeries"); if (!d.open) d.showModal();
+  $("seriesScroll").scrollTop = 0;
+}
+function renderSeries(){
+  var it = find(openId); var body = $("seriesBody");
+  if (!it){ $("dlgSeries").close(); return; }
+  var c = colorOf(it);
+  if (editMode && canEdit()){ body.innerHTML = editHtml(it); return; }
+
+  var r = it.release, dc = displayCount(it), owned = new Set(ownedOf(it));
+  var h = '<div class="hero" style="--c:' + esc(c) + '">' + coverHtml(it) +
+    '<div class="hero-info"><h2>' + esc(it.titre) + '</h2>' + (it.auteur ? '<div class="author">' + esc(it.auteur) + '</div>' : '') +
+    '<div class="tags">' + tagsHtml(it, true) + '</div></div>' +
+    '<button class="close" data-act="close" aria-label="Fermer">✕</button></div>';
+
+  // Infos
+  h += '<div class="section"><div class="kv">' +
+    '<div><span>Possédés</span><b>' + countText(it) + '</b></div>' +
+    '<div><span>Dernier paru en France</span><b>' + (r && r.latest ? "Tome " + r.latest.n + " · " + relDate(r.latest) : (r ? "—" : "Pas encore vérifié")) + '</b></div>' +
+    '<div><span>Prochaine sortie</span><b>' + (nextUpcoming(it) ? "Tome " + nextUpcoming(it).n + " · " + relDate(nextUpcoming(it)) : "—") + '</b></div>' +
+    (r && r.latest && r.latest.ed ? '<div><span>Éditeur</span><b>' + esc(r.latest.ed) + '</b></div>' : '') +
+  '</div>' +
+  '<div class="bulk edit-only"><button class="btn btn-sm" data-act="check">' + (it._checking ? '<span class="spin"></span> Recherche…' : '↻ Vérifier les sorties') + '</button>' +
+    (!it.tomesTotal && it.anilist && it.anilist.status === "FINISHED" && it.anilist.volumes ? '<button class="btn btn-sm" data-act="set-total-al">Série finie : total = ' + it.anilist.volumes + '</button>' : '') +
+    (!it.tomesTotal && dc ? '<button class="btn btn-sm btn-ghost" data-act="complete-here">C\'est tout, marquer complète</button>' : '') +
+  '</div></div>';
+
+  // Repère de lecture
+  h += '<div class="section' + (canEdit() || it.readMark ? '' : ' edit-only') + '"><h3>Lecture</h3><div class="readrow">' +
+    (it.readMark ? '<span class="lbl">🔖 Tome ' + it.readMark + ' / ' + dc + '</span>' +
+      '<button class="btn btn-sm edit-only" data-act="mark-prev" ' + (it.readMark <= 1 ? "disabled" : "") + ' aria-label="Tome précédent">◀</button>' +
+      '<button class="btn btn-sm edit-only" data-act="mark-next" ' + (it.readMark >= dc ? "disabled" : "") + ' aria-label="Tome suivant">▶</button>' +
+      '<button class="btn btn-sm btn-ghost edit-only" data-act="mark-clear">Retirer</button>'
+    : '<span class="lbl" style="color:var(--muted);font-weight:600">Pas de repère de lecture</span><button class="btn btn-sm" data-act="mark-start" ' + (dc ? "" : "disabled") + '>Commencer au tome 1</button>') +
+  '</div></div>';
+
+  // Tomes
+  h += '<div class="section" style="--c:' + esc(c) + '"><h3>Tomes <span class="edit-only" style="text-transform:none;letter-spacing:0;font-weight:600">Touchez un tome pour le sélectionner</span></h3><div class="tomegrid">';
+  if (!it.hasZero) h += '<button class="tome add edit-only" data-act="add-zero" title="Ajouter un tome 0 (hors-série)" style="font-size:13px">0+</button>';
+  for (var n = it.hasZero ? 0 : 1; n <= dc; n++){
+    var isO = owned.has(n), isSel = selTome === n, isM = it.readMark === n;
+    h += '<button class="tome' + (isO ? " owned" : "") + (isSel ? " sel" : "") + '" data-tome="' + n + '" title="Tome ' + n + (isO ? " — possédé" : " — manquant") + '">' +
+      '<img alt="" loading="lazy" src="' + esc(imgSrc(it, n)) + '" onload="this.parentNode.classList.add(\'img\')" onerror="this.remove()">' +
+      '<span class="big">' + n + '</span><span class="n">' + n + '</span>' + (isO ? '<span class="ck">✓</span>' : '') + (isM ? '<span class="bm">🔖</span>' : '') + '</button>';
+  }
+  var lastKnown = r && r.latest ? r.latest.n : 0;
+  for (var g = dc + 1; g <= lastKnown; g++){
+    h += '<button class="tome ghost new' + (selTome === g ? " sel" : "") + '" data-tome="' + g + '" title="Paru en France, pas encore suivi"><strong>' + g + '</strong>paru</button>';
+  }
+  (r && r.upcoming || []).forEach(function(u){
+    if (u.n <= Math.max(dc, lastKnown)) return;
+    h += '<button class="tome ghost soon" disabled title="À paraître"><strong>' + u.n + '</strong>' + (u.date ? frDate(u.date, { day:"numeric", month:"short" }) : u.year) + '</button>';
+  });
+  h += '<button class="tome add edit-only" data-act="add-slot" title="Ajouter une case de tome (manquant)">+</button></div>';
+
+  // Barre d'outils du tome sélectionné
+  if (selTome != null && canEdit()){
+    var sO = owned.has(selTome), isGhost = selTome > dc;
+    if (renaming){
+      h += '<div class="seltools"><span class="lbl">Tome ' + selTome + ' — fichier image</span>' +
+        '<input type="text" id="renameInput" value="' + esc((it.coverOverrides || {})[selTome] || "") + '" placeholder="' + esc(coverFile(it, selTome)) + '">' +
+        '<button class="btn btn-sm btn-primary" data-act="rename-save">OK</button><button class="btn btn-sm btn-ghost" data-act="rename-cancel">Annuler</button></div>';
+    } else {
+      h += '<div class="seltools"><span class="lbl">Tome ' + selTome + (isGhost ? " (pas encore suivi)" : "") + '</span>' +
+        '<button class="btn btn-sm ' + (sO ? "" : "btn-primary") + '" data-act="toggle-owned">' + (sO ? "✕ Je ne l'ai pas" : "✔ Je l'ai") + '</button>' +
+        (isGhost ? '<button class="btn btn-sm" data-act="track-to">Suivre jusqu\'ici (manquant)</button>' :
+        '<button class="btn btn-sm" data-act="bookmark">🔖 Repère ici</button>' +
+        '<button class="btn btn-sm" data-act="rename">🖼 Image</button>' +
+        '<button class="btn btn-sm btn-danger" data-act="delete-slot" title="Supprime la case : les tomes suivants sont renumérotés">🗑 Supprimer la case</button>') +
+      '</div>';
+    }
+  }
+  h += '<div class="bulk edit-only"><button class="btn btn-sm" data-act="all-owned">Tout possédé</button>' +
+    (confirmClear ? '<button class="btn btn-sm btn-danger-solid" data-act="all-missing-ok">Confirmer : tout manquant ?</button><button class="btn btn-sm btn-ghost" data-act="all-missing-no">Annuler</button>'
+                  : '<button class="btn btn-sm" data-act="all-missing">Tout manquant</button>') +
+    '<label class="total">Total connu <input type="number" min="0" placeholder="?" value="' + (it.tomesTotal || "") + '" data-act="total"></label></div></div>';
+
+  if (it.notes) h += '<div class="section"><h3>Notes</h3><div class="notes">' + esc(it.notes) + '</div></div>';
+
+  h += '<div class="section edit-only"><div class="bulk" style="margin:0">' +
+    '<button class="btn btn-sm" data-act="edit">✎ Modifier</button>' +
+    (confirmDelete ? '<span style="margin-left:auto;font-weight:700">Supprimer cette série ?</span><button class="btn btn-sm btn-ghost" data-act="del-no">Annuler</button><button class="btn btn-sm btn-danger-solid" data-act="del-ok">Supprimer</button>'
+                   : '<button class="btn btn-sm btn-danger" data-act="del" style="margin-left:auto">🗑 Supprimer la série</button>') +
+  '</div></div>';
+  body.innerHTML = h;
+}
+function editHtml(it){
+  return '<div class="dlg-head"><h2>Modifier la série</h2><button class="close" data-act="edit-cancel" aria-label="Annuler">✕</button></div>' +
+  '<form class="dlg-body" id="editForm"><div class="form-grid">' +
+    '<div class="field span2"><label>Titre</label><input type="text" name="titre" required value="' + esc(it.titre) + '"></div>' +
+    '<div class="field"><label>Auteur</label><input type="text" name="auteur" value="' + esc(it.auteur) + '"></div>' +
+    '<div class="field"><label>Total de tomes</label><input type="number" min="0" name="tomesTotal" value="' + (it.tomesTotal || "") + '" placeholder="?"></div>' +
+    '<div class="field span2"><label>Tomes possédés</label><input type="text" name="owned" value="' + esc(rangeString(ownedMain(it))) + '" placeholder="ex. 1-12, 15"></div>' +
+    '<div class="field span2"><label>Titre pour la recherche des sorties</label><input type="text" name="bnfTitle" value="' + esc(it.bnfTitle) + '" placeholder="' + esc(it.titre) + '"><small>À remplir seulement si le titre français à la BnF est différent (ex. « Kaiju n° 8 »).</small></div>' +
+    '<div class="field"><label>Nom de fichier des couvertures</label><input type="text" name="coverPrefix" value="' + esc(it.coverPrefix) + '" placeholder="' + esc(it.titre) + '"><small>Cherche « nom_1.' + esc(imgSettings.ext || "jpg") + '»…</small></div>' +
+    '<div class="field"><label>Illustration de secours</label><input type="text" name="fallbackImage" value="' + esc(it.fallbackImage) + '" placeholder="ex. Black Clover.jpg"></div>' +
+    '<div class="field span2"><label>Couleur</label><div style="display:flex;gap:10px;align-items:center"><label style="text-transform:none;letter-spacing:0;font-weight:600;color:var(--ink);display:flex;gap:6px;align-items:center"><input type="checkbox" name="manualColor"' + (it.themeColor ? " checked" : "") + '> Couleur manuelle</label><input type="color" name="themeColor" value="' + esc(toHex(it.themeColor || colorOf(it))) + '"></div><small>Sinon, la couleur vient de la couverture officielle.</small></div>' +
+    '<div class="field span2"><label>Notes</label><textarea name="notes">' + esc(it.notes) + '</textarea></div>' +
+  '</div><div class="dlg-actions"><button type="button" class="btn" data-act="edit-cancel">Annuler</button><button type="submit" class="btn btn-primary">Enregistrer</button></div></form>';
+}
+function toHex(col){
+  if (/^#[0-9a-f]{6}$/i.test(col)) return col;
+  var cv = document.createElement("canvas").getContext("2d"); cv.fillStyle = "#000"; cv.fillStyle = col;
+  var v = cv.fillStyle; return /^#/.test(v) ? v : "#e0412f";
+}
+
+/* =========================================================
+   Événements
+   ========================================================= */
+document.querySelectorAll(".tab").forEach(function(b){
+  b.addEventListener("click", function(){
+    view = b.dataset.view;
+    document.querySelectorAll(".tab").forEach(function(x){ x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+    renderAll();
+  });
+});
+$("q").addEventListener("input", function(){ query = this.value.trim(); renderLibrary(); });
+$("sort").addEventListener("change", function(){ sortMode = this.value; renderLibrary(); });
+$("filters").addEventListener("click", function(e){
+  var b = e.target.closest("[data-f]"); if (!b) return;
+  filter = b.dataset.f;
+  this.querySelectorAll("[data-f]").forEach(function(x){ x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+  renderLibrary();
+});
+$("grid").addEventListener("click", function(e){
+  var card = e.target.closest(".card"); if (!card) return;
+  if (e.target.closest("[data-quick]")){ if (canEdit()) addNextOwned(card.dataset.id); return; }
+  openSeries(card.dataset.id);
+});
+$("grid").addEventListener("keydown", function(e){
+  var card = e.target.closest(".card"); if (card && (e.key === "Enter" || e.key === " ") && e.target === card){ e.preventDefault(); openSeries(card.dataset.id); }
+});
+document.addEventListener("click", function(e){
+  var pr = e.target.closest("[data-prof]"); if (pr){ selectProfile(pr.dataset.prof); return; }
+  if (e.target.closest("#btnNewProfile, #btnNewProfile2")){ openProfileDialog(); return; }
+  if (e.target.closest("#btnUnlock")){ openUnlock(); return; }
+  var o = e.target.closest("[data-open]"); if (o){ openSeries(o.dataset.open); return; }
+  var t = e.target.closest("[data-track]");
+  if (t && canEdit()){ var it = find(t.dataset.track); if (it && it.release && it.release.latest){ patch(it.id, { tomesTotal: Math.max(Number(it.tomesTotal) || 0, it.release.latest.n) }); toast("Tomes ajoutés au suivi (manquants)."); } return; }
+  if (e.target.id === "btnCopyMissing"){
+    var txt = missingText();
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(function(){ toast("Liste copiée ✓"); }, function(){ prompt("Copiez la liste :", txt); });
+  }
+});
+
+// Dialogs : fermeture
+document.querySelectorAll("dialog").forEach(function(d){
+  d.addEventListener("click", function(e){
+    if (e.target === d){ d.close(); return; }                     // clic sur le fond
+    if (e.target.closest("[data-close]")) d.close();
+  });
+});
+$("dlgSeries").addEventListener("close", function(){ openId = null; });
+
+// Ajouter
+$("fab").addEventListener("click", function(){
+  if (!canEdit()) return; $("addForm").reset(); $("aPoss").value = "1"; $("dlgAdd").showModal(); setTimeout(function(){ $("aTitre").focus(); }, 50); });
+$("addForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  if (!canEdit()){ $("dlgAdd").close(); return; }
+  var titre = $("aTitre").value.trim(); if (!titre) return;
+  if (items.some(function(x){ return normTitle(x.titre) === normTitle(titre); })){ toast("Cette série est déjà dans la bibliothèque."); return; }
+  var totalRaw = $("aTotal").value.trim();
+  var it = addItem({ titre:titre, auteur:$("aAuteur").value.trim(), owned:parseRange($("aPoss").value), tomesTotal: totalRaw ? Math.max(0, parseInt(totalRaw,10)) : null });
+  $("dlgAdd").close();
+  toast("« " + titre + " » ajoutée — recherche des infos…");
+  lookupNew(it);
+});
+
+// Fiche série
+$("seriesBody").addEventListener("click", function(e){
+  var it = find(openId); if (!it) return;
+  if (!canEdit()){ if (e.target.closest('[data-act="close"]')) $("dlgSeries").close(); return; }
+  var tb = e.target.closest("[data-tome]");
+  if (tb){ var n = +tb.dataset.tome; selTome = selTome === n ? null : n; renaming = false; renderSeries(); return; }
+  var a = e.target.closest("[data-act]"); if (!a) return;
+  var act = a.dataset.act, dc = displayCount(it);
+  switch (act){
+    case "close": $("dlgSeries").close(); break;
+    case "check":
+      it._checking = true; renderSeries();
+      Promise.allSettled([checkRelease(it), fetchInfo(it)]).then(function(res){
+        var c = find(it.id); if (c) delete c._checking;
+        renderAll();
+        toast(res[0].status === "fulfilled" ? (c && c.release && c.release.latest ? "Dernier tome paru : " + c.release.latest.n : "Aucune sortie récente trouvée") : "Recherche impossible pour le moment");
+      });
+      break;
+    case "set-total-al": patch(it.id, { tomesTotal: it.anilist.volumes }); break;
+    case "complete-here": patch(it.id, { tomesTotal: dc }); break;
+    case "mark-start": patch(it.id, { readMark: 1 }); break;
+    case "mark-prev": patch(it.id, { readMark: Math.max(1, (it.readMark || 1) - 1) }); break;
+    case "mark-next": patch(it.id, { readMark: Math.min(dc, (it.readMark || 0) + 1) }); break;
+    case "mark-clear": patch(it.id, { readMark: null }); break;
+    case "add-zero": patch(it.id, { hasZero: true }); break;
+    case "add-slot": patch(it.id, { tomesTotal: dc + 1 }); break;
+    case "toggle-owned": setOwned(it.id, selTome, ownedOf(it).indexOf(selTome) === -1); break;
+    case "track-to": patch(it.id, { tomesTotal: Math.max(Number(it.tomesTotal) || 0, selTome) }); break;
+    case "bookmark": patch(it.id, { readMark: selTome }); break;
+    case "rename": renaming = true; renderSeries(); setTimeout(function(){ var i = $("renameInput"); if (i) i.focus(); }, 30); break;
+    case "rename-cancel": renaming = false; renderSeries(); break;
+    case "rename-save":
+      var v = $("renameInput").value.trim(), ov = Object.assign({}, it.coverOverrides);
+      if (v) ov[selTome] = v; else delete ov[selTome];
+      renaming = false; patch(it.id, { coverOverrides: ov }); break;
+    case "delete-slot": var s = selTome; selTome = null; deleteSlot(it.id, s); toast("Case du tome " + s + " supprimée."); break;
+    case "all-owned":
+      if (!dc){ toast("Indiquez d'abord un total de tomes."); break; }
+      var all = rangeArray(dc); if (ownedOf(it).indexOf(0) !== -1) all.unshift(0);
+      patch(it.id, { owned: all }); break;
+    case "all-missing": confirmClear = true; renderSeries(); break;
+    case "all-missing-no": confirmClear = false; renderSeries(); break;
+    case "all-missing-ok": confirmClear = false; patch(it.id, { owned: [] }); break;
+    case "edit": editMode = true; renderSeries(); $("seriesScroll").scrollTop = 0; break;
+    case "edit-cancel": editMode = false; renderSeries(); break;
+    case "del": confirmDelete = true; renderSeries(); break;
+    case "del-no": confirmDelete = false; renderSeries(); break;
+    case "del-ok":
+      var t = it.titre; items = items.filter(function(x){ return x.id !== it.id; }); persist();
+      $("dlgSeries").close(); renderAll(); toast("« " + t + " » supprimée."); break;
+  }
+});
+$("seriesBody").addEventListener("change", function(e){
+  if (e.target.matches('[data-act="total"]') && canEdit()){
+    var v = e.target.value.trim();
+    patch(openId, { tomesTotal: v === "" ? null : Math.max(0, parseInt(v,10) || 0) });
+  }
+});
+$("seriesBody").addEventListener("keydown", function(e){
+  if (e.target.id === "renameInput" && e.key === "Enter"){ e.preventDefault(); $("seriesBody").querySelector('[data-act="rename-save"]').click(); }
+});
+$("seriesBody").addEventListener("submit", function(e){
+  if (e.target.id !== "editForm") return;
+  e.preventDefault();
+  if (!canEdit()) return;
+  var it = find(openId), f = e.target.elements;
+  var titre = f.titre.value.trim(); if (!titre) return;
+  var owned = parseRange(f.owned.value); if (ownedOf(it).indexOf(0) !== -1) owned.unshift(0);
+  var tot = f.tomesTotal.value.trim();
+  var titleChanged = titre !== it.titre, bnfChanged = f.bnfTitle.value.trim() !== it.bnfTitle;
+  editMode = false;
+  patch(it.id, {
+    titre:titre, auteur:f.auteur.value.trim(), tomesTotal: tot ? Math.max(0, parseInt(tot,10) || 0) : null, owned:owned,
+    bnfTitle:f.bnfTitle.value.trim(), coverPrefix:f.coverPrefix.value.trim(), fallbackImage:f.fallbackImage.value.trim(),
+    themeColor: f.manualColor.checked ? f.themeColor.value : "", notes:f.notes.value.trim()
+  });
+  toast("Modifications enregistrées.");
+  if (titleChanged || bnfChanged){
+    var cur = find(it.id);
+    Promise.allSettled([checkRelease(cur), titleChanged ? fetchInfo(cur) : null]).then(renderAll);
+  }
+});
+
+// Sorties
+$("btnCheckAll").addEventListener("click", function(){ if (canEdit()) checkAll(false); });
+
+// Souhaits
+$("wishForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  if (!canEdit()) return;
+  var t = $("wTitre").value.trim(); if (!t) return;
+  wishlist.push({ id:uid(), titre:t, note:$("wNote").value.trim(), createdAt:nowISO() });
+  saveWish(); this.reset(); renderWish(); toast("Ajouté aux souhaits.");
+});
+$("wishList").addEventListener("click", function(e){
+  var b = e.target.closest("[data-wish]"); if (!b || !canEdit()) return;
+  var id = b.closest("[data-wid]").dataset.wid, w = wishlist.find(function(x){ return x.id === id; }); if (!w) return;
+  wishlist = wishlist.filter(function(x){ return x.id !== id; }); saveWish();
+  if (b.dataset.wish === "shelf"){
+    var it = addItem({ titre:w.titre, owned:[], tomesTotal:null, notes:w.note || "" });
+    toast("« " + w.titre + " » déplacé vers la bibliothèque."); lookupNew(it);
+  } else toast("Retiré des souhaits.");
+  renderWish();
+});
+
+// Réglages
+$("btnSettings").addEventListener("click", function(){
+  $("imgFolder").value = imgSettings.folder; $("imgExt").value = imgSettings.ext;
+  $("modeInfo").innerHTML = (backend && backend.mode === "cloud" ? "☁ Mode en ligne : tous les onglets sont partagés via Firebase." : "💾 Mode local : les onglets restent sur cet appareil (Firebase n'est pas configuré).") +
+    (myUid && profiles[myUid] ? "<br>Onglet déverrouillé ici : <b>" + esc(profiles[myUid].nom) + "</b>." : "<br>Aucun onglet déverrouillé sur cet appareil.");
+  delConfirm = false; $("btnDeleteProfile").textContent = "🗑 Supprimer mon onglet";
+  $("dlgSettings").showModal();
+});
+$("imgFolder").addEventListener("change", function(){ imgSettings.folder = this.value.trim(); store(IMG_KEY, imgSettings); renderAll(); });
+$("imgExt").addEventListener("change", function(){ imgSettings.ext = this.value.trim().replace(/^\./, "") || "jpg"; store(IMG_KEY, imgSettings); renderAll(); });
+$("btnRefreshInfo").addEventListener("click", async function(){
+  if (!canEdit()) return;
+  var b = this; b.disabled = true; var list = items.slice();
+  for (var i=0;i<list.length;i++){ b.innerHTML = '<span class="spin"></span> ' + (i+1) + " / " + list.length; try{ await fetchInfo(list[i]); }catch(e){} await sleep(300); }
+  b.disabled = false; b.textContent = "↻ Mettre à jour les infos"; renderAll(); toast("Infos mises à jour ✓");
+});
+
+/* ---------- Excel ---------- */
+function stamp(iso){ var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("fr-FR") + " " + d.toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }); }
+$("btnExport").addEventListener("click", function(){
+  if (!window.XLSX){ toast("Export indisponible (pas de connexion ?)"); return; }
+  if (!items.length && !wishlist.length){ toast("Rien à exporter pour l'instant."); return; }
+  var pname = profiles[curId] ? profiles[curId].nom : "";
+  var series = items.map(function(it){
+    var poss = ownedMain(it).length, r = it.release || {};
+    return {
+      "Titre": it.titre, "Auteur": it.auteur, "Statut": it.statut === "complete" ? "Complète" : "En cours",
+      "Tomes possédés (nb)": poss, "Tomes total": it.tomesTotal || "",
+      "Progression": it.tomesTotal ? Math.round(poss / it.tomesTotal * 100) + "%" : "",
+      "Tomes possédés (liste)": rangeString(ownedMain(it)).replace(/ /g, ""),
+      "Tomes manquants (liste)": rangeString(missingOf(it)).replace(/ /g, ""),
+      "Tome 0 (bonus)": it.hasZero ? (ownedOf(it).indexOf(0) !== -1 ? "Possédé" : "Non possédé") : "",
+      "Repère de lecture": it.readMark || "",
+      "Nom fichier couverture": it.coverPrefix, "Titre recherche sorties": it.bnfTitle,
+      "Dernier tome paru (France)": r.latest ? r.latest.n : "", "Date de parution": r.latest ? relDate(r.latest) : "",
+      "Prochain tome": r.upcoming && r.upcoming[0] ? r.upcoming[0].n : "", "Date prochain tome": r.upcoming && r.upcoming[0] ? relDate(r.upcoming[0]) : "",
+      "Éditeur": r.latest ? r.latest.ed : "",
+      "Notes": it.notes, "Ajouté le": stamp(it.createdAt), "Modifié le": stamp(it.updatedAt)
+    };
+  });
+  var tomes = [];
+  items.forEach(function(it){
+    var o = new Set(ownedOf(it));
+    for (var n = it.hasZero ? 0 : 1; n <= displayCount(it); n++) tomes.push({ "Série":it.titre, "Tome n°":n, "Possédé":o.has(n) ? "Oui" : "Non", "Repère de lecture ici":it.readMark === n ? "Oui" : "", "Fichier image":coverFile(it, n) });
+  });
+  var wb = XLSX.utils.book_new();
+  var ws1 = XLSX.utils.json_to_sheet(series); ws1["!cols"] = [{wch:28},{wch:20},{wch:11},{wch:10},{wch:10},{wch:11},{wch:18},{wch:18},{wch:12},{wch:10},{wch:22},{wch:22},{wch:12},{wch:14},{wch:10},{wch:14},{wch:16},{wch:34},{wch:16},{wch:16}];
+  XLSX.utils.book_append_sheet(wb, ws1, "Séries");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tomes), "Tomes (détail)");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(wishlist.map(function(w){ return { "Titre":w.titre, "Note":w.note }; })), "Souhaits");
+  XLSX.writeFile(wb, "mangatheque-" + (slugify(pname) || "export") + ".xlsx");
+  toast("Export Excel téléchargé ✓");
+});
+$("btnImport").addEventListener("click", function(){ if (canEdit()) $("importFile").click(); });
+$("importFile").addEventListener("change", function(e){
+  var file = e.target.files[0]; if (!file || !canEdit()) return;
+  if (!window.XLSX){ toast("Import indisponible (pas de connexion ?)"); return; }
+  var reader = new FileReader();
+  reader.onload = function(ev){
+    try{
+      var wb = XLSX.read(ev.target.result, { type:"array" });
+      var sName = wb.SheetNames.find(function(n){ return /s[ée]ries/i.test(n); }) || wb.SheetNames[0];
+      var added = importRows(XLSX.utils.sheet_to_json(wb.Sheets[sName], { defval:"" }));
+      var wName = wb.SheetNames.find(function(n){ return /souhait/i.test(n); }), wAdded = 0;
+      if (wName){
+        XLSX.utils.sheet_to_json(wb.Sheets[wName], { defval:"" }).forEach(function(r){
+          var t = String(r["Titre"] || "").trim();
+          if (t && !wishlist.some(function(w){ return normTitle(w.titre) === normTitle(t); })){ wishlist.push({ id:uid(), titre:t, note:String(r["Note"] || ""), createdAt:nowISO() }); wAdded++; }
+        });
+      }
+      persist(); renderAll();
+      toast(added || wAdded ? (added + " série(s)" + (wAdded ? " et " + wAdded + " souhait(s)" : "") + " importée(s) ✓") : "Aucune nouvelle série dans ce fichier.");
+      if (added){ $("dlgSettings").close(); setTimeout(function(){ checkAll(true); }, 800); }
+    }catch(err){ toast("Impossible de lire ce fichier."); }
+    e.target.value = "";
+  };
+  reader.readAsArrayBuffer(file);
+});
+function importRows(rows){
+  var existing = new Set(items.map(function(x){ return normTitle(x.titre); })), count = 0;
+  rows.forEach(function(r){
+    var k = {}; Object.keys(r).forEach(function(key){ k[key.trim().toLowerCase()] = r[key]; });
+    var titre = String(k["titre"] || k["title"] || k["nom"] || k["série"] || "").trim();
+    if (!titre || existing.has(normTitle(titre))) return;
+    existing.add(normTitle(titre));
+    var poss = k["tomes possédés (liste)"] !== undefined && k["tomes possédés (liste)"] !== "" ? k["tomes possédés (liste)"]
+             : (k["tomes possédés"] || k["possédés"] || k["tomes possédés (nb)"] || "");
+    var owned = parseRange(poss);
+    var zero = String(k["tome 0 (bonus)"] || "").trim().toLowerCase();
+    if (zero && zero.indexOf("non") === -1) owned.unshift(0);
+    var total = parseInt(k["tomes total"] || k["total"] || "", 10);
+    var rm = parseInt(k["repère de lecture"] || "", 10);
+    items.push(normalizeItem({
+      id:uid(), titre:titre, auteur:String(k["auteur"] || "").trim(), owned:owned, tomesTotal: isNaN(total) ? null : total,
+      coverPrefix:String(k["nom fichier couverture"] || "").trim(), bnfTitle:String(k["titre recherche sorties"] || "").trim(),
+      readMark: isNaN(rm) ? null : rm, hasZero: !!zero, notes:String(k["notes"] || "").trim(), createdAt:nowISO(), updatedAt:nowISO()
+    }));
+    count++;
+  });
+  return count;
+}
+
+/* =========================================================
+   Onglets : création, déverrouillage, verrouillage
+   ========================================================= */
+var chosenColor = PROFILE_COLORS[0], delConfirm = false;
+function oldDeviceData(){ var a = load(OLD_KEY, []); return Array.isArray(a) ? a : []; }
+function openProfileDialog(){
+  $("profileForm").reset(); $("profileErr").hidden = true;
+  var used = Object.keys(profiles).map(function(k){ return profiles[k].couleur; });
+  chosenColor = PROFILE_COLORS.find(function(c){ return used.indexOf(c) === -1; }) || PROFILE_COLORS[0];
+  renderSwatches();
+  var old = oldDeviceData();
+  $("oldDataLine").hidden = !old.length;
+  $("oldDataTxt").textContent = "Reprendre les " + old.length + " séries déjà enregistrées sur cet appareil (ancienne appli)";
+  $("dlgProfile").showModal(); setTimeout(function(){ $("pNom").focus(); }, 50);
+}
+function renderSwatches(){
+  $("swatches").innerHTML = PROFILE_COLORS.map(function(c){ return '<button type="button" class="swatch" data-color="' + c + '" style="background:' + c + '" aria-pressed="' + (c === chosenColor) + '" aria-label="Couleur ' + c + '"></button>'; }).join("");
+}
+$("swatches").addEventListener("click", function(e){ var b = e.target.closest("[data-color]"); if (b){ chosenColor = b.dataset.color; renderSwatches(); } });
+$("profileForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var nom = $("pNom").value.trim(), code = $("pCode").value, err = $("profileErr");
+  err.hidden = true;
+  function fail(m){ err.textContent = m; err.hidden = false; }
+  if (!slugify(nom)) return fail("Le prénom doit contenir des lettres ou des chiffres.");
+  if (Object.keys(profiles).some(function(k){ return profiles[k].slug === slugify(nom); })) return fail("Ce prénom est déjà pris.");
+  if (code.length < 6) return fail("Le code doit faire au moins 6 caractères.");
+  if (code !== $("pCode2").value) return fail("Les deux codes ne sont pas identiques.");
+  var startItems = (!$("oldDataLine").hidden && $("pOld").checked) ? oldDeviceData().map(function(x){ return normalizeItem(Object.assign({}, x)); }) : [];
+  var startWish = (!$("oldDataLine").hidden && $("pOld").checked) ? load("manga-library-wishlist-v1", []) : [];
+  var now = nowISO();
+  var data = { items:clean(startItems), wishlist:clean(startWish), createdAt:now, updatedAt:now, lastCheck:null };
+  var btn = $("profileSubmit"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Création…';
+  flushNow();
+  backend.create(nom, code, chosenColor, data).then(function(id){
+    profiles[id] = normalizeProfile(Object.assign({ nom:nom, slug:slugify(nom), couleur:chosenColor }, data), id);
+    profiles[id]._loaded = true; lastLocalSave = now;
+    myUid = id; curId = id; authKnown = true; autoChecked = false;
+    backend.afterCreate(id);
+    bindCurrent(); renderAll(); maybeAutoCheck();
+    $("dlgProfile").close();
+    toast("Onglet « " + nom + " » créé et déverrouillé 🔓");
+  }).catch(function(er){ console.error(er); fail("Impossible de créer l'onglet : " + errMsg(er) + "."); })
+    .then(function(){ btn.disabled = false; btn.textContent = "Créer mon onglet"; });
+});
+function openUnlock(){
+  var p = profiles[curId]; if (!p) return;
+  $("unlockForm").reset(); $("unlockErr").hidden = true;
+  $("unlockTitle").textContent = "Onglet de " + p.nom;
+  $("uUser").value = p.slug;
+  $("dlgUnlock").showModal(); setTimeout(function(){ $("uCode").focus(); }, 50);
+}
+$("unlockForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var p = profiles[curId], btn = $("unlockSubmit"); if (!p) return;
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Vérification…';
+  flushNow();
+  backend.unlock(p, $("uCode").value).then(function(){
+    $("dlgUnlock").close(); autoChecked = false;
+    toast("Onglet de " + p.nom + " déverrouillé 🔓");
+  }).catch(function(er){ var el = $("unlockErr"); el.textContent = "Impossible : " + errMsg(er) + "."; el.hidden = false; })
+    .then(function(){ btn.disabled = false; btn.textContent = "🔓 Déverrouiller"; });
+});
+$("btnLock").addEventListener("click", function(){
+  flushNow();
+  var n = profiles[myUid] ? profiles[myUid].nom : "";
+  Promise.resolve(backend.lock()).then(function(){ toast("Onglet" + (n ? " de " + n : "") + " verrouillé 🔒"); });
+});
+$("btnDeleteProfile").addEventListener("click", function(){
+  if (!canEdit()) return;
+  if (!delConfirm){ delConfirm = true; this.textContent = "Confirmer : supprimer « " + profiles[myUid].nom + " » et toute sa bibliothèque ?"; this.classList.add("btn-danger-solid"); return; }
+  var b = this, id = myUid;
+  b.disabled = true;
+  clearTimeout(saveTimer); saveTimer = null; saveFor = null;
+  backend.remove(id).then(function(){
+    delete profiles[id]; myUid = null; curId = defaultProfile(); bindCurrent(); renderAll();
+    $("dlgSettings").close(); toast("Onglet supprimé.");
+  }).catch(function(er){ toast("Suppression impossible : " + errMsg(er)); })
+    .then(function(){ b.disabled = false; b.classList.remove("btn-danger-solid"); delConfirm = false; b.textContent = "🗑 Supprimer mon onglet"; });
+});
+
+/* =========================================================
+   Démarrage
+   ========================================================= */
+imgSettings = Object.assign(imgSettings, load(IMG_KEY, {}));
+renderAll();
+(window.FIREBASE_CONFIG ? makeFirebaseBackend(window.FIREBASE_CONFIG) : Promise.resolve(makeLocalBackend()))
+  .then(function(b){ backend = b; b.init(onProfiles, onAuth); })
+  .catch(function(e){ console.error(e); bannerError = "Connexion à Firebase impossible (" + errMsg(e) + "). Vérifiez la configuration et votre connexion."; ready = true; renderAll(); });
+})();
+</script>
+</body>
+</html>
