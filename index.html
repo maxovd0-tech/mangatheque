@@ -865,15 +865,22 @@ function deleteSlot(id, n){
    Recherche en ligne : BnF (sorties FR) + AniList (infos)
    ========================================================= */
 function normTitle(s){ return String(s || "").replace(/[×✕]/g, "x").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\bn[°o]\.?\s*(?=\d)/g, "n").replace(/[^a-z0-9]+/g, ""); }
+function looseTitle(s){
+  return String(s || "").replace(/[×✕]/g, "x").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\bn[°o]\.?\s*(?=\d)/g, "n")
+    .split(/[^a-z0-9]+/).filter(Boolean).map(function(w){ return w.length > 3 ? w.replace(/(ies|s)$/, function(x){ return x === "ies" ? "y" : ""; }) : w; }).join("");
+}
+function sameTitle(a, b){ return normTitle(a) === normTitle(b) || looseTitle(a) === looseTitle(b); }
 function volNum(s){
   s = String(s || "").trim();
   var m = s.match(/^(?:t(?:ome)?|vol(?:ume)?|n[o°]?|#)?\.?\s*0*(\d{1,3})$/i);
   return m ? +m[1] : null;
 }
-function bnfLook(series){
+function bnfLook(series, wide){
   var y = new Date().getFullYear();
   var words = String(series).replace(/["()]/g, " ").replace(/\s+/g, " ").trim();
-  var q = 'bib.title all "' + words + '" and bib.date any "' + [y-2, y-1, y, y+1].join(" ") + '"';
+  // recherche normale : 3 dernières années ; recherche large : toutes les années, mots tronqués (story → sto*)
+  var q = wide ? 'bib.title all "' + words.split(" ").map(function(w){ return w.length > 4 ? w.slice(0, w.length - 2) + "*" : w; }).join(" ") + '"'
+               : 'bib.title all "' + words + '" and bib.date any "' + [y-2, y-1, y, y+1].join(" ") + '"';
   var url = "https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&query=" + encodeURIComponent(q) + "&recordSchema=intermarcxchange&maximumRecords=100";
   return fetch(url).then(function(r){ if (!r.ok) throw new Error("BnF " + r.status); return r.text(); }).then(function(txt){
     var doc = new DOMParser().parseFromString(txt, "application/xml");
@@ -900,7 +907,7 @@ function bnfLook(series){
         var m2 = (o.a || "").match(/^(.*?)[\s\-–,.:]+(?:t(?:ome)?\.?\s*)?(\d{1,3})$/i); if (m2 && !o.h) c.push([m2[1], m2[2]]);
       });
       var n = null;
-      for (var i=0;i<c.length;i++){ if (c[i][0] && normTitle(c[i][0]) === target && volNum(c[i][1]) != null){ n = volNum(c[i][1]); break; } }
+      for (var i=0;i<c.length;i++){ if (c[i][0] && sameTitle(c[i][0], series) && volNum(c[i][1]) != null){ n = volNum(c[i][1]); break; } }
       if (n == null) return;
       var dl = (g("938", "d")[0] || "").match(/(\d\d)\/(\d\d)\/(\d{4})/);
       var yr = (g("260", "d")[0] || "").match(/\d{4}/);
@@ -970,7 +977,7 @@ function wikiFind(q){
       .filter(function(t){ return !/^(Liste|Personnages|Chronologie|Univers)/i.test(t); });
     var target = normTitle(q);
     function base(t){ return normTitle(t.replace(/\s*\([^)]*\)\s*$/, "")); }
-    return hits.find(function(t){ return base(t) === target; }) ||
+    return hits.find(function(t){ return base(t) === target || sameTitle(t.replace(/\s*\([^)]*\)\s*$/, ""), q); }) ||
            hits.find(function(t){ var b = base(t); return target.length > 3 && b.indexOf(target) === 0; }) || null;
   });
 }
@@ -1012,7 +1019,7 @@ function gbooksLook(q){
       if (v.language && v.language !== "fr") return;
       if (/coffret|pack|collector|int[ée]grale|artbook|fanbook|guide|roman|novel|anime ?comics|calendrier|coloriage|perfect edition|chapitre|omnibus|[ée]dition (deluxe|couleur|double)/i.test(full)) return;
       var m = full.match(/^(.*?)[\s\-–,.:(]*(?:tome|t\.?|vol(?:ume)?\.?|n°|#)\s*0*(\d{1,3})\b/i) || full.match(/^(.*?)[\s\-–,.:]+0*(\d{1,3})\)?$/);
-      if (!m || normTitle(m[1].replace(/[\s\-–]*[ée]dition originale[\s\-–]*/i, " ")) !== target) return;
+      if (!m || !sameTitle(m[1].replace(/[\s\-–]*[ée]dition originale[\s\-–]*/i, " "), q)) return;
       var n = +m[2]; if (!n) return;
       var isbn = ((v.industryIdentifiers || []).find(function(i){ return i.type === "ISBN_13"; }) || {}).identifier || "";
       if (isbn && !isFrIsbn(isbn)) return;
@@ -1048,7 +1055,7 @@ function lookupSeries(it){
   var q = it.bnfTitle || it.titre;
   return wikiLook(q).catch(function(e){ console.warn("Wikipédia", e); return null; }).then(function(w){
     if (w && Object.keys(w.vols).length) return w;
-    return bnfLook(q).then(function(list){
+    return bnfLook(q).then(function(list){ return list.length ? list : bnfLook(q, true); }).then(function(list){
       var vols = {};
       list.forEach(function(x){ vols[x.n] = x.date ? { d:x.date, i:x.isbn || "" } : { d: x.year ? String(x.year) : "", i:x.isbn || "", b:1 }; });
       return { source:"bnf", page: w ? w.page : "", synopsis: w ? w.synopsis : "", vols:vols, ed: list[0] ? list[0].ed : "" };
